@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.46 — 17/12/2026
+- Migrations : tolerance des erreurs de contrainte et de cle etrangere deja presentes, ce qui
+  permet d atteindre les scripts 008 et 009 sur une base existante. La derniere erreur est
+  conservee et affichee, avec un bouton pour relancer l application depuis la page Etiquettes.
+
 ## 7.45 — 17/12/2026
 - Mobile : sur la fiche, la colonne Activites types se replie en un onglet vertical AT n ; un appui
   deplie le libelle complet a l horizontale. Les colonnes de numerotation passent a 22 px,
