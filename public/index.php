@@ -123,6 +123,7 @@ try {
     exit;
 }
 $csrf = $auth->csrf();
+$etiquettes = new Etiquettes(Db::pdo($config['db']));
 $page = (string) ($_GET['p'] ?? 'dashboard');
 $message = null;
 $flash = $_SESSION['flash'] ?? null;
@@ -879,7 +880,7 @@ if ($page === 'dashboard') {
     $messageSchema = '';
     try {
         $etiquettes->secteurs();
-    } catch (Throwable $erreurSchema) {
+    } catch (PDOException $erreurSchema) {
         $schemaEtiquettes = false;
         $messageSchema = $erreurSchema->getMessage();
     }
