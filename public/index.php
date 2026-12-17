@@ -144,6 +144,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $target = (string) ($_POST['numero'] ?? '');
         if ($action === 'favori' && $target !== '') {
             $etat = $repository->toggleFavori($operatorId, $target);
+            if ((string) ($_POST['retour_page'] ?? '') === 'fiche') {
+                header('Location: index.php?p=fiche&n=' . urlencode($target));
+                exit;
+            }
             header('Location: index.php?p=certifications&msg=' . ($etat ? 'fav' : 'unfav'));
             exit;
         }
@@ -155,6 +159,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $repository->refuserLien($lien);
             } else {
                 $repository->retablirLien($lien);
+            }
+            if ((string) ($_POST['retour_page'] ?? '') === 'fiche') {
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Lien REAC mis a jour.'];
+                header('Location: index.php?p=fiche&n=' . urlencode((string) ($_POST['n'] ?? '')));
+                exit;
             }
             $retour = (string) ($_POST['retour'] ?? 'attente');
             if (!in_array($retour, ['attente', 'valide', 'refuse', 'tous'], true)) {
@@ -368,16 +377,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         if ($action === 'volume_simuler' || $action === 'volume_save') {
             $numeroSimule = trim((string) ($_POST['n'] ?? ''));
             $etatSimulation = $numeroSimule === '' ? ['pret' => false, 'motifs' => ['fiche absente']] : $etiquettes->preparation($numeroSimule);
+            $retourFiche = (string) ($_POST['retour_page'] ?? '') === 'fiche';
             if (!$etatSimulation['pret']) {
                 $_SESSION['flash'] = ['type' => 'err', 'text' => 'Simulation refusee : ' . implode(' ; ', $etatSimulation['motifs']) . '.'];
-                header('Location: index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule));
+                header('Location: ' . ($retourFiche
+                    ? 'index.php?p=fiche&n=' . urlencode($numeroSimule)
+                    : 'index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule)));
                 exit;
             }
             $heuresSimulees = (float) ($_POST['heures'] ?? 600);
             $etiquettes->enregistrerVolume($numeroSimule, $heuresSimulees, (string) ($_POST['mode'] ?? 'heures'));
             $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Simulation de repartition enregistree sur '
                 . (int) round($heuresSimulees) . ' h : elle peut etre remplacee a tout moment.'];
-            header('Location: index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule));
+            header('Location: ' . ($retourFiche
+                ? 'index.php?p=fiche&n=' . urlencode($numeroSimule)
+                : 'index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule)));
             exit;
         }
         if ($action === 'etiquette') {
@@ -570,33 +584,178 @@ if ($page === 'dashboard') {
             . ($fiche['disparue'] ? ' <span class="tag ko">disparue de l export</span>' : '') . '</p>';
         echo '</div>';
 
-        echo '<div class="card">';
-        echo '<div class="reac-ligne">';
-        echo '<button type="button" class="' . ($document === null ? 'danger' : 'succes') . '" data-dialog="reac-import">'
-            . ($document === null ? '&#8679; REAC' : '&#8635; REAC') . '</button>';
-        if ($document === null) {
-            echo '<span class="reac-mini">Aucun référentiel chargé pour cette fiche : les compétences ne peuvent pas être détaillées.</span>';
-        } else {
-            echo '<span class="reac-mini">' . View::e((string) $document['statut']) . ' · ' . View::e((string) $document['source_kind'])
-                . ' · ' . View::e((string) $document['created_at']) . ' · '
-                . $nbCriteres . ' critères, ' . $nbSf . ' savoir-faire, ' . $nbSavoirs . ' savoirs, '
-                . count($fiche['competences']) . ' compétences'
-                . ' · tmp/' . View::e((string) $document['fichier'])
-                . ' · ' . View::e(substr((string) $document['file_sha256'], 0, 12)
-                . ' · ' . ($etatReac !== null && $etatReac['fichier'] ? 'fichier present' : 'fichier absent de tmp/')
-                . ' · ' . ($etatReac !== null && $etatReac['donnees'] ? 'donnees completes' : 'donnees incompletes')) . '…</span>';
-            echo '<button type="button" class="ghost small" data-reac-open="' . View::e($numero) . '">Aperçu</button>';
+        $prepFiche = $etiquettes->preparation($numero);
+        $volumeFiche = $etiquettes->volume($numero);
+        $liensFiche = $repository->liensParStatut($numero, 'tous');
+        $liensAttenteFiche = 0;
+        foreach ($liensFiche as $lienFiche) {
+            if ((string) ($lienFiche['statut'] ?? '') !== 'valide') {
+                $liensAttenteFiche++;
+            }
         }
+        $faits = [
+            '0' => (bool) $prepFiche['favori'],
+            '1' => $prepFiche['reac'] > 0,
+            '2' => $prepFiche['competences'] > 0 && $prepFiche['nonvalides'] === 0,
+            '3' => (bool) $volumeFiche['simule'],
+            '4' => (bool) $volumeFiche['simule'],
+        ];
+        $suivante = true;
+        $couleurEtape = static function (string $cle) use ($faits, &$suivante): string {
+            if ($faits[$cle]) {
+                return '#1f7a44';
+            }
+            if ($suivante) {
+                $suivante = false;
+                return '#4b6cb7';
+            }
+            return '#9aa7b4';
+        };
+        $actionFiche = 'index.php?p=fiche&amp;n=' . urlencode($numero);
+
+        echo '<div class="card">';
+        echo '<div class="processus">';
+
+        $c0 = $couleurEtape('0');
+        echo '<form method="post" action="' . $actionFiche . '" class="proc-etape" style="border-color:' . $c0 . '">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="favori">'
+            . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+            . '<input type="hidden" name="retour_page" value="fiche">'
+            . '<button class="proc-bouton" style="color:' . $c0 . '"><span class="proc-ico">'
+            . ($prepFiche['favori'] ? '&#9733;' : '&#9734;') . '</span> Favori</button></form>';
+
+        $c1 = $couleurEtape('1');
+        echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c1 . '" data-dialog="reac-import">'
+            . '<span class="proc-ico">&#128196;</span> REAC</button>';
+
+        $c2 = $couleurEtape('2');
+        if ($liensFiche === []) {
+            echo '<span class="proc-etape" style="color:' . $c2 . '"><span class="proc-ico">&#128279;</span> Liens</span>';
+        } else {
+            echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c2 . '" data-dialog="liens-fiche">'
+                . '<span class="proc-ico">&#128279;</span> Liens'
+                . ($liensAttenteFiche > 0 ? ' (' . $liensAttenteFiche . ')' : '') . '</button>';
+        }
+
+        $c3 = $couleurEtape('3');
+        echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c3 . '" data-dialog="volume-fiche">'
+            . '<span class="proc-ico">&#128368;</span> Volume'
+            . ($volumeFiche['simule'] ? ' ' . (int) round($volumeFiche['heures']) . ' h' : '') . '</button>';
+
+        $c4 = $couleurEtape('4');
+        echo '<form method="post" action="' . $actionFiche . '" class="proc-etape" style="border-color:' . $c4 . '">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="volume_simuler">'
+            . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
+            . '<input type="hidden" name="retour_page" value="fiche">'
+            . '<input type="hidden" name="heures" value="' . (int) round($volumeFiche['simule'] ? $volumeFiche['heures'] : 600) . '">'
+            . '<input type="hidden" name="mode" value="' . View::e((string) $volumeFiche['mode']) . '">'
+            . '<button class="proc-bouton" style="color:' . $c4 . '"'
+            . ($prepFiche['pret'] ? '' : ' disabled') . '><span class="proc-ico">&#9654;</span> Simulation</button></form>';
+
         echo '</div>';
-        echo '<dialog id="reac-import"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Référentiel REAC</strong><button class="ghost small">Fermer</button></form>';
-        echo '<p class="muted">' . ($document === null ? 'Aucun référentiel chargé pour cette fiche : les compétences ne peuvent pas être détaillées.' : 'Un référentiel est déjà en place : le dépôt d un nouveau fichier le remplacera.') . '</p>';
+        echo '<p class="muted">' . ($prepFiche['pret']
+            ? 'Les trois premieres etapes sont reunies : la simulation peut etre lancee.'
+            : View::e('Il reste : ' . implode(' ; ', $prepFiche['motifs']))) . '</p>';
+
+        echo '<dialog id="reac-import" style="max-width:620px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Referentiel REAC</strong><button class="ghost small">Fermer</button></form>';
+        echo '<p class="muted">' . ($document === null ? 'Aucun referentiel charge pour cette fiche : les competences ne peuvent pas etre detaillees.' : 'Un referentiel est deja en place : le depot d un nouveau fichier le remplacera.') . '</p>';
         echo '<form method="post" enctype="multipart/form-data" action="index.php?p=fiche&amp;n=' . urlencode($numero) . '" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)
             . '<input type="hidden" name="action" value="reac_upload"><input type="hidden" name="numero" value="' . View::e($numero) . '">'
             . '<input type="file" name="reac" accept="application/pdf,.txt" required>'
             . '<button type="submit">Importer le PDF ou le texte</button></form>';
-        echo '<p class="muted" style="margin-top:.6rem">Le PDF est lu dans votre navigateur (pdf.js), le texte extrait est envoyé au serveur : plus besoin de pdftotext. Si le PDF est une image scannée, déposer la version .txt. 25 Mo maximum.</p>';
+        if ($document !== null) {
+            echo '<p class="muted">Charge : ' . View::e((string) $document['source_kind']) . ' · ' . View::e((string) $document['created_at'])
+                . ' · ' . $nbCriteres . ' criteres, ' . $nbSf . ' savoir-faire, ' . $nbSavoirs . ' savoirs, '
+                . count($fiche['competences']) . ' competences.</p>';
+        }
+        echo '<p class="muted" style="margin-top:.6rem">Le PDF est lu dans votre navigateur (pdf.js), le texte extrait est envoye au serveur. Si le PDF est une image scannee, deposer la version .txt. 25 Mo maximum.</p>';
         echo '</dialog>';
-        echo '<dialog id="reac-apercu"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.5rem"><strong>Aperçu du REAC</strong><button class="ghost small">Fermer</button></form><iframe title="Aperçu du REAC" style="width:100%;height:70vh;border:1px solid #c7d3e0;border-radius:4px"></iframe></dialog>';
+
+        echo '<dialog id="liens-fiche" style="max-width:900px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Liens REAC de ' . View::e($numero) . '</strong><button class="ghost small">Fermer</button></form>';
+        if ($liensFiche === []) {
+            echo '<p class="muted">Aucun lien propose pour cette fiche. Lancez link:auto pour en proposer.</p>';
+        } else {
+            echo '<p class="muted">' . $liensAttenteFiche . ' lien(s) a valider ou refuser. La simulation exige qu ils soient tous tranches.</p>';
+            echo '<table><thead><tr><th>Bloc</th><th>Competence RNCP</th><th>Competence REAC</th><th>Statut</th><th></th></tr></thead><tbody>';
+            foreach ($liensFiche as $lienFiche) {
+                $identifiantLien = (int) $lienFiche['id'];
+                echo '<tr><td>' . View::e((string) $lienFiche['bloc_code']) . '</td>'
+                    . '<td>' . View::e((string) $lienFiche['competence_rncp']) . '</td>'
+                    . '<td>n&#176;' . (int) $lienFiche['numero_reac'] . ' ' . View::e((string) $lienFiche['competence_reac']) . '</td>'
+                    . '<td>' . View::e((string) $lienFiche['statut']) . '</td><td style="white-space:nowrap">';
+                $boutonsLien = [];
+                if ($lienFiche['statut'] === 'valide') {
+                    $boutonsLien[] = ['retablir_lien', 'Annuler', ''];
+                } elseif ($lienFiche['statut'] === 'refuse') {
+                    $boutonsLien[] = ['valider_lien', 'Valider', ''];
+                    $boutonsLien[] = ['retablir_lien', 'R etablir', ''];
+                } else {
+                    $boutonsLien[] = ['valider_lien', 'Valider', ''];
+                    $boutonsLien[] = ['refuser_lien', 'Refuser', 'danger'];
+                }
+                foreach ($boutonsLien as $boutonLien) {
+                    echo '<form method="post" action="' . $actionFiche . '" style="display:inline">' . View::csrfField($csrf)
+                        . '<input type="hidden" name="action" value="' . $boutonLien[0] . '">'
+                        . '<input type="hidden" name="id" value="' . $identifiantLien . '">'
+                        . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
+                        . '<input type="hidden" name="retour_page" value="fiche">'
+                        . '<button class="small' . ($boutonLien[2] === '' ? '' : ' ' . $boutonLien[2]) . '">' . $boutonLien[1] . '</button></form> ';
+                }
+                echo '</td></tr>';
+            }
+            echo '</tbody></table>';
+        }
+        echo '</dialog>';
+
+        echo '<dialog id="volume-fiche" style="max-width:520px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Volume horaire de la formation</strong><button class="ghost small">Fermer</button></form>';
+        echo '<p class="muted">Volume total attendu, en heures. 600 h est une valeur de saisie par defaut : rien n est impose ni deduit de l import.</p>';
+        echo '<form method="post" action="' . $actionFiche . '">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="volume_save">'
+            . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
+            . '<input type="hidden" name="retour_page" value="fiche">'
+            . '<label>Heures <input type="number" name="heures" min="1" max="5000" step="1" value="'
+            . (int) round($volumeFiche['simule'] ? $volumeFiche['heures'] : 600) . '"' . ($prepFiche['pret'] ? '' : ' disabled') . '></label>'
+            . '<label>Mode <select name="mode"' . ($prepFiche['pret'] ? '' : ' disabled') . '>';
+        foreach (['heures' => 'Volume total saisi', 'reac' => 'Parts issues du REAC', 'epreuve' => 'Parts calées sur les durées d épreuve'] as $cleMode => $libelleMode) {
+            echo '<option value="' . $cleMode . '"' . ((string) $volumeFiche['mode'] === $cleMode ? ' selected' : '') . '>' . $libelleMode . '</option>';
+        }
+        echo '</select></label>';
+        if (!$prepFiche['pret']) {
+            echo '<p class="muted">La saisie s ouvre quand les etapes 0 a 2 sont terminees.</p>';
+        }
+        echo '<button' . ($prepFiche['pret'] ? '' : ' disabled') . '>Enregistrer et calculer</button></form>';
+        echo '</dialog>';
+
+        echo '<dialog id="reac-apercu"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.5rem"><strong>Apercu du REAC</strong><button class="ghost small">Fermer</button></form><iframe title="Apercu du REAC" style="width:100%;height:70vh;border:1px solid #c7d3e0;border-radius:4px"></iframe></dialog>';
+        if ($document !== null) {
+            echo '<p class="muted"><button type="button" class="ghost small" data-reac-open="' . View::e($numero) . '">Apercu du PDF</button>'
+                . ' fichier tmp/' . View::e((string) $document['fichier']) . '</p>';
+        }
+
+        if ($volumeFiche['simule'] && $volumeFiche['lignes'] !== []) {
+            echo '<h2>Repartition du temps par competence</h2>';
+            echo '<p class="muted">' . number_format((float) $volumeFiche['heures'], 0, ',', ' ') . ' h au total, mode '
+                . View::e((string) $volumeFiche['mode']) . '.</p>';
+            echo '<table><thead><tr><th>Bloc</th><th>Competence</th><th>Unites</th><th>Part</th><th>Heures</th></tr></thead><tbody>';
+            foreach ($volumeFiche['lignes'] as $ligneVolume) {
+                echo '<tr><td>' . View::e((string) $ligneVolume['bloc']) . '</td>'
+                    . '<td>' . View::e((string) $ligneVolume['libelle']) . '</td>'
+                    . '<td>' . (int) $ligneVolume['unites'] . '</td>'
+                    . '<td>' . number_format((float) $ligneVolume['part'], 1, ',', ' ') . ' %</td>'
+                    . '<td>' . number_format((float) $ligneVolume['heures'], 1, ',', ' ') . ' h</td></tr>';
+            }
+            echo '</tbody></table>';
+            if ($volumeFiche['etiquettes'] !== []) {
+                echo '<h3>Par etiquette</h3><table><thead><tr><th>Etiquette</th><th>Part</th><th>Heures</th></tr></thead><tbody>';
+                foreach ($volumeFiche['etiquettes'] as $etiquetteVolume) {
+                    echo '<tr><td>' . View::e((string) $etiquetteVolume['libelle']) . '</td>'
+                        . '<td>' . number_format((float) $etiquetteVolume['part'], 1, ',', ' ') . ' %</td>'
+                        . '<td>' . number_format((float) $etiquetteVolume['heures'], 1, ',', ' ') . ' h</td></tr>';
+                }
+                echo '</tbody></table>';
+            }
+        }
+
         echo '</div>';
 
         echo '</div>';
