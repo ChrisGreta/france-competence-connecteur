@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.55 — 17/12/2026
+- Le processus de volume vit dans la fiche : cinq pastilles, Favori, REAC, Liens, Volume, Simulation,
+  colorees selon l avancement. Le favori se pose sur place, le REAC s importe dans sa modale, les
+  liens de la fiche s arbitrent dans une modale limitee a la certification, le volume horaire se
+  saisit et se calcule depuis la fiche, et la repartition par competence et par etiquette s affiche
+  sous les pastilles. L onglet Volumes de la page Etiquettes reste disponible.
+
 ## 7.54 — 17/12/2026
 - Etiquettes : modifier le code, le libelle, la famille, la couleur ou l etat actif ne supprime plus
   les secteurs. La sauvegarde ne touche aux affectations que si le formulaire les porte ; le bloc
