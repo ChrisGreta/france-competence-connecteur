@@ -147,4 +147,17 @@ final class Suivi
         echo '<p class="muted">Après un passage réussi, la version et l empreinte de chaque fichier changent ; '
             . 'si elles restent identiques alors que le dépôt a bougé, la tâche cron ne s exécute pas.</p>';
     }
+    /** Bandeau compact : version, commit et compte a rebours du prochain cron. */
+    public static function carte(): void
+    {
+        $etat = self::etat();
+        echo '<div class="card" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:1rem">';
+        echo '<div><div class="l">Déploiement</div><strong>version ' . View::e($etat['version']) . '</strong>'
+            . ' <span class="muted">' . View::e($etat['branche'])
+            . ($etat['head'] !== '' ? ' · ' . View::e(substr($etat['head'], 0, 10)) : '') . '</span></div>';
+        echo '<div><div class="l">Prochain passage du cron</div><strong>' . View::e(self::echeance($etat['prochain'])) . '</strong>'
+            . ' <span class="muted">' . View::e(self::horodatage($etat['prochain'])) . '</span></div>';
+        echo '<a href="?p=deploiement">Détail du déploiement</a>';
+        echo '</div>';
+    }
 }
