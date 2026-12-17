@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.62 — 17/12/2026
+- Ordre revu dans la modale : la recherche de PDF classiques est l action principale, la requete Google
+  passe en repli juste sous la liste, avec le texte Aucun de ces liens ne convient ? La requete reste
+  modifiable avant ouverture.
+
 ## 7.61 — 17/12/2026
 - La recherche cote connecteur revient, mais en lecture seule : le bouton Chercher les PDF candidats
   interroge le web, met l AFPA et les sites institutionnels en tete, et affiche une liste de liens
