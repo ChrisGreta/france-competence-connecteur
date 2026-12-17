@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.48 — 17/12/2026
+- Mobile : la colonne du numero d activite porte la bascule ; la colonne Activites types reste
+  masquee jusqu a l ouverture, puis s affiche avec le libelle complet. Les competences gagnent
+  toute la largeur restante et le tableau tient sans defilement horizontal.
+
 ## 7.47 — 17/12/2026
 - Migrations : chaque script conserve son statut et son message d erreur dans schema_migration, et
   la page Etiquettes affiche ce journal avec un bouton pour rejouer le schema 008. Un script marque
