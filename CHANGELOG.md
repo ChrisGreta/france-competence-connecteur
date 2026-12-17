@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.53 — 17/12/2026
+- Correction de l erreur 500 : la balise table de l historique des runs se retrouvait hors de la
+  chaine PHP sur la page Imports, ce qui provoquait une erreur de syntaxe. Aucun changement de
+  configuration necessaire.
+
 ## 7.52 — 17/12/2026
 - Entretien du stockage (src/Entretien.php) : seules les 3 archives d import les plus recentes de
   chaque famille sont conservees, les extractions XML de plus de 30 jours sont effacees, cron.log
