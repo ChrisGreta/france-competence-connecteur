@@ -705,7 +705,10 @@ if ($page === 'dashboard') {
                 if ($premiere) {
                     $premiere = false;
                     echo '<td class="c-at" rowspan="' . $lignesBloc . '"><strong>' . $rangBloc . '</strong></td>';
-                    echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '"><strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
+                    echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '">'
+                        . '<input type="checkbox" class="at-bascule" id="at-' . $rangBloc . '" aria-hidden="true">'
+                        . '<label class="at-volet" for="at-' . $rangBloc . '" title="Afficher l activité type">AT ' . $rangBloc . '</label>'
+                        . '<div class="at-contenu"><strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
                     if (!empty($bloc['duree_epreuve_min'])) {
                         echo ' <span class="tag">' . (int) $bloc['duree_epreuve_min'] . ' min</span>';
                     }
@@ -717,7 +720,7 @@ if ($page === 'dashboard') {
                         echo '<details style="margin:.4rem 0 0"><summary class="muted">' . View::e($titreBloc) . '</summary>'
                             . '<div class="muted" style="white-space:pre-line;margin:.3rem 0 0">' . View::e((string) $valeurBloc) . '</div></details>';
                     }
-                    echo '</td>';
+                    echo '</div></td>';
                 }
                 echo '<td class="c-cp"><strong>' . $rangCompetence . '</strong></td>';
                 echo '<td class="c-cp-lib">' . View::e($competence['libelle']);
