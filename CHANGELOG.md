@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.37 — 17/12/2026
+- Mobile : en-tete sur une seule ligne. Le nom « Base tampon RNCP » laisse place a une icone de
+  base de donnees avec les chevrons API ; le bouton Menu perd son texte et ne garde que le
+  pictogramme, et deux icones carrees donnent le Tableau de bord et la Deconnexion.
+- Le texte des rubriques et la deconnexion en clair restent affiches au-dessus de 860 px.
+
 ## 7.36 — 17/12/2026
 - Mobile : sous 860 px, l en-tete n affiche plus les rubriques a plat. Un bouton « Menu » ouvre
   un volet lateral gauche qui liste le Tableau de bord, puis « Gestion France Competences »
