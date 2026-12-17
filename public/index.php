@@ -783,6 +783,19 @@ if ($page === 'dashboard') {
     }
 
 } elseif ($page === 'etiquettes') {
+    $schemaEtiquettes = true;
+    try {
+        $etiquettes->secteurs();
+    } catch (Throwable $erreurSchema) {
+        $schemaEtiquettes = false;
+    }
+    if (!$schemaEtiquettes) {
+        echo '<h1>Étiquettes et secteurs</h1>';
+        echo '<div class="err">Le schéma des étiquettes n est pas installé sur cette base : les tables '
+            . 'ref_secteur, ref_etiquette_secteur et ref_lexique manquent. Ouvrez '
+            . '<a href="install.php">install.php</a> une fois, laissez-le appliquer les schémas 008 et 009, '
+            . 'puis rechargez cette page.</div>';
+    } else {
     $onglet = (string) ($_GET['onglet'] ?? 'etiquettes');
     $secteurFiltre = (int) ($_GET['secteur'] ?? 0);
     $edition = (int) ($_GET['id'] ?? 0) > 0 ? $etiquettes->etiquette((int) $_GET['id']) : null;
@@ -974,6 +987,8 @@ if ($page === 'dashboard') {
             }
             echo '</tbody></table>';
         }
+    }
+
     }
 } elseif ($page === 'imports') {
     echo '<h1>Imports</h1>';
