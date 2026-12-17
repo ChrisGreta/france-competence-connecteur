@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.56 — 17/12/2026
+- Modale REAC : bouton « Telecharger depuis France Competences » place en premier, qui lit la page
+  publique de la fiche, en extrait les deux identifiants d export et importe le referentiel. Le depot
+  manuel du PDF ou du texte reste propose juste en dessous comme solution de repli. La resolution de
+  l URL tente les deux formes d adresse de la fiche et rappelle l adresse consultee en cas d echec.
+
 ## 7.55 — 17/12/2026
 - Le processus de volume vit dans la fiche : cinq pastilles, Favori, REAC, Liens, Volume, Simulation,
   colorees selon l avancement. Le favori se pose sur place, le REAC s importe dans sa modale, les
