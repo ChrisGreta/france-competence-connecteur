@@ -399,6 +399,7 @@ if ($page === 'dashboard') {
         echo '<div class="card"><div class="n">' . (int) $card[1] . '</div><div class="l">' . View::e($card[0]) . '</div></div>';
     }
     echo '</div>';
+    Suivi::carte();
     $nbFavoris = count($repository->favoris($operatorId));
     echo '<p class="muted">Périmètre de l organisme : ' . (int) $nbFavoris . ' certification(s) en favori. '
         . 'Le REAC n est à charger que pour celles-ci — <a href="?p=certifications">les sélectionner</a>, '
@@ -1301,6 +1302,8 @@ if ($page === 'dashboard') {
     echo '<button type="submit">Envoyer un message de test</button></form>';
     echo '<p class="muted">Le message part immédiatement. S il est accepté mais n arrive pas, vérifier les indésirables, '
         . 'puis les filtres anti-spam de l hébergement et la cohérence du domaine de l expéditeur.</p>';
+} elseif ($page === 'deploiement') {
+    Suivi::page();
 } elseif ($page === 'diag') {
     Diag::page($config);
 } elseif ($page === 'journal') {
