@@ -286,6 +286,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=mail');
             exit;
         }
+        if ($action === 'etiquette_auto') {
+            $resultatAuto = $etiquettes->proposerFavoris();
+            $_SESSION['flash'] = ['type' => 'ok', 'text' => $resultatAuto['propositions'] . ' proposition(s) sur '
+                . $resultatAuto['fiches'] . ' fiche(s) favorite(s).'];
+            header('Location: index.php?p=etiquettes&onglet=propositions');
+            exit;
+        }
+        if ($action === 'etiquette_save') {
+            $resultatSave = $etiquettes->enregistrerEtiquette($_POST, array_map('intval', (array) ($_POST['secteurs'] ?? [])));
+            $_SESSION['flash'] = ['type' => str_starts_with($resultatSave, 'etiquette enregistree') ? 'ok' : 'err', 'text' => $resultatSave];
+            header('Location: index.php?p=etiquettes&onglet=etiquettes');
+            exit;
+        }
+        if ($action === 'etiquette_delete') {
+            $resultatSuppression = $etiquettes->supprimerEtiquette((int) ($_POST['id'] ?? 0));
+            $_SESSION['flash'] = ['type' => str_starts_with($resultatSuppression, 'etiquette supprimee') ? 'ok' : 'err', 'text' => $resultatSuppression];
+            header('Location: index.php?p=etiquettes&onglet=etiquettes');
+            exit;
+        }
+        if ($action === 'etiquette_desactiver') {
+            $cibleEtiquette = $etiquettes->etiquette((int) ($_POST['id'] ?? 0));
+            if ($cibleEtiquette !== null) {
+                $bascule = (int) $cibleEtiquette['actif'] === 1 ? 0 : 1;
+                $etiquettes->enregistrerEtiquette(array_merge($cibleEtiquette, ['actif' => $bascule]), $etiquettes->secteursDe((int) $cibleEtiquette['id']));
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => $bascule === 1 ? 'Etiquette reactivee.' : 'Etiquette desactivee.'];
+            }
+            header('Location: index.php?p=etiquettes&onglet=etiquettes');
+            exit;
+        }
+        if ($action === 'secteur_save') {
+            $resultatSecteur = $etiquettes->enregistrerSecteur($_POST);
+            $_SESSION['flash'] = ['type' => str_starts_with($resultatSecteur, 'secteur refuse') ? 'err' : 'ok', 'text' => $resultatSecteur];
+            header('Location: index.php?p=etiquettes&onglet=secteurs');
+            exit;
+        }
+        if ($action === 'secteur_delete') {
+            $resultatSecteurSuppression = $etiquettes->supprimerSecteur((int) ($_POST['id'] ?? 0));
+            $_SESSION['flash'] = ['type' => str_starts_with($resultatSecteurSuppression, 'secteur supprime') ? 'ok' : 'err', 'text' => $resultatSecteurSuppression];
+            header('Location: index.php?p=etiquettes&onglet=secteurs');
+            exit;
+        }
+        if ($action === 'volume_simuler' || $action === 'volume_save') {
+            $numeroSimule = trim((string) ($_POST['n'] ?? ''));
+            $etatSimulation = $numeroSimule === '' ? ['pret' => false, 'motifs' => ['fiche absente']] : $etiquettes->preparation($numeroSimule);
+            if (!$etatSimulation['pret']) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Simulation refusee : ' . implode(' ; ', $etatSimulation['motifs']) . '.'];
+                header('Location: index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule));
+                exit;
+            }
+            $heuresSimulees = (float) ($_POST['heures'] ?? 600);
+            $etiquettes->enregistrerVolume($numeroSimule, $heuresSimulees, (string) ($_POST['mode'] ?? 'heures'));
+            $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Simulation de repartition enregistree sur '
+                . (int) round($heuresSimulees) . ' h : elle peut etre remplacee a tout moment.'];
+            header('Location: index.php?p=etiquettes&onglet=volumes&n=' . urlencode($numeroSimule));
+            exit;
+        }
         if ($action === 'etiquette') {
             $repository->traiterProposition((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $operatorId);
             header('Location: index.php?p=etiquettes&msg=etiquette');
@@ -807,6 +863,7 @@ if ($page === 'dashboard') {
         $numeroVolume = (string) $fichesVolume[0]['numero_fiche'];
     }
     $volume = $numeroVolume === '' ? null : $etiquettes->volume($numeroVolume);
+    $preparation = $numeroVolume === '' ? null : $etiquettes->preparation($numeroVolume);
     $modes = [
         'heures' => 'Volume total saisi (600 h par défaut)',
         'reac' => 'Parts calculées sur le REAC',
@@ -927,6 +984,10 @@ if ($page === 'dashboard') {
         } elseif ($volume === null || $volume['lignes'] === []) {
             echo '<p class="muted">Aucune compétence chargée pour cette fiche : importez d abord son REAC.</p>';
         } else {
+            if ($preparation !== null && !$preparation['pret']) {
+                echo '<div class="err" style="margin-bottom:.8rem"><strong>Simulation indisponible.</strong> Il faut : '
+                    . View::e(implode(' ; ', $preparation['motifs'])) . '.</div>';
+            }
             echo '<form method="post" class="filters">' . View::csrfField($csrf)
                 . '<input type="hidden" name="action" value="volume_simuler"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
                 . '<label>Volume à répartir <input type="number" name="heures" min="1" max="5000" step="1" value="'
@@ -937,7 +998,8 @@ if ($page === 'dashboard') {
                 echo '<option value="' . $cleMode . '"' . $sel . '>' . $libelleMode . '</option>';
             }
             echo '</select></label>'
-                . '<button>' . ($volume['simule'] ? 'Remplacer la simulation' : 'Effectuer une simulation de répartition de formation') . '</button>'
+                . '<button' . ($preparation !== null && !$preparation['pret'] ? ' disabled' : '') . '>'
+                . ($volume['simule'] ? 'Remplacer la simulation' : 'Effectuer une simulation de répartition de formation') . '</button>'
                 . '</form>';
             if (!$volume['simule']) {
                 echo '<p class="muted">Aucune simulation enregistrée. Les 600 heures proposées ne sont qu une valeur de saisie : '
