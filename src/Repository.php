@@ -150,8 +150,8 @@ final class Repository
         $fiche['partenaires'] = $partenaires->fetchAll();
 
         $docs = $this->pdo->prepare('SELECT id, source_kind, source_url, fichier, file_sha256, nb_pages, parser_version, statut, created_at '
-            . 'FROM reac_document WHERE numero_fiche = ? ORDER BY id DESC');
-        $docs->execute([$numero]);
+            . 'FROM reac_document WHERE numero_fiche = ? OR code_titre = ? ORDER BY id DESC');
+        $docs->execute([$numero, $numero]);
         $fiche['reac_documents'] = $docs->fetchAll();
 
         return $fiche;
@@ -220,8 +220,9 @@ final class Repository
     /** Toutes les competences du dernier REAC importe, avec leurs items. */
     public function reacComplet(string $numero): array
     {
-        $doc = $this->pdo->prepare('SELECT id, source_kind, fichier, created_at FROM reac_document WHERE numero_fiche = ? ORDER BY id DESC LIMIT 1');
-        $doc->execute([$numero]);
+        $doc = $this->pdo->prepare('SELECT id, source_kind, fichier, created_at FROM reac_document '
+            . 'WHERE numero_fiche = ? OR code_titre = ? ORDER BY id DESC LIMIT 1');
+        $doc->execute([$numero, $numero]);
         $document = $doc->fetch();
         if ($document === false) {
             return ['document' => null, 'competences' => []];
