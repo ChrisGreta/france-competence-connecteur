@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.47 — 17/12/2026
+- Migrations : chaque script conserve son statut et son message d erreur dans schema_migration, et
+  la page Etiquettes affiche ce journal avec un bouton pour rejouer le schema 008. Un script marque
+  applique sans avoir cree ses tables peut ainsi etre repris sans passer par install.php.
+
 ## 7.46 — 17/12/2026
 - Migrations : tolerance des erreurs de contrainte et de cle etrangere deja presentes, ce qui
   permet d atteindre les scripts 008 et 009 sur une base existante. La derniere erreur est
