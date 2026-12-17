@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.40 — 17/12/2026
+- Volumes : le bloc devient une vue processus en cinq etapes numerotees, avec etat fait, etape
+  courante et etapes verrouillees. 0 fiche en favori (bouton d ajout), 1 REAC importe, 2 liens
+  REAC valides, 3 volume de formation saisi, 4 estimation du temps par competence.
+- Chaque etape renvoie directement a l action utile (fiche, import REAC, validation des liens) ;
+  le formulaire de volume n apparait qu une fois les trois premieres etapes terminees.
+
 ## 7.39 — 17/12/2026
 - Etiquettes : les actions du CRUD (creation, modification, desactivation, suppression) et la
   gestion des secteurs sont reellement enregistrees cote serveur ; elles avaient ete perdues a
