@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 7.33 — 17/12/2026
+- Le menu passe en deux rubriques : Gestion France Competences (Certifications, Favoris,
+  Liens REAC, Etiquettes) et Administration (Imports, Mise a jour, Journal, Mail,
+  Diagnostic). Le Tableau de bord reste en acces direct.
+- Chaque entree porte une icone SVG integree, sans bibliotheque externe : la politique
+  de securite du site interdit les ressources distantes.
+- La rubrique qui contient la page courante s ouvre d elle-meme et porte un lisere ;
+  la page active est en gras dans le sous-menu.
+
+
 ## 7.32 — 17/12/2026
 - Les rapprochements RNCP / REAC gardent leur etat : reac_lien.statut vaut attente,
   valide ou refuse (schema 007). Un lien refuse n est plus supprime : il reste
