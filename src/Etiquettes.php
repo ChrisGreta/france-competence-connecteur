@@ -69,7 +69,10 @@ final class Etiquettes
 
     /* ---------------- ecriture ---------------- */
 
-    public function enregistrerEtiquette(array $d, array $secteurs): string
+    /**
+     * @param array<int,int>|null $secteurs null = ne pas toucher aux secteurs existants
+     */
+    public function enregistrerEtiquette(array $d, ?array $secteurs = null): string
     {
         $id = (int) ($d['id'] ?? 0);
         $code = strtoupper(trim((string) ($d['code'] ?? '')));
@@ -94,10 +97,12 @@ final class Etiquettes
                 $stmt->execute([$code, $libelle, $famille, $couleur, $actif]);
                 $id = (int) $this->pdo->lastInsertId();
             }
-            $this->pdo->prepare('DELETE FROM ref_etiquette_secteur WHERE etiquette_id = ?')->execute([$id]);
-            $ins = $this->pdo->prepare('INSERT IGNORE INTO ref_etiquette_secteur (etiquette_id, secteur_id) VALUES (?,?)');
-            foreach ($secteurs as $secteurId) {
-                $ins->execute([$id, (int) $secteurId]);
+            if ($secteurs !== null) {
+                $this->pdo->prepare('DELETE FROM ref_etiquette_secteur WHERE etiquette_id = ?')->execute([$id]);
+                $ins = $this->pdo->prepare('INSERT IGNORE INTO ref_etiquette_secteur (etiquette_id, secteur_id) VALUES (?,?)');
+                foreach ($secteurs as $secteurId) {
+                    $ins->execute([$id, (int) $secteurId]);
+                }
             }
             $this->pdo->commit();
         } catch (Throwable $e) {
