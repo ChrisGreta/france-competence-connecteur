@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.59 — 17/12/2026
+- Nouvelle recherche web du REAC classique depuis la modale : requete sur l intitule de la fiche,
+  liste des PDF candidats avec leur domaine, AFPA puis sites institutionnels en tete. Le bouton
+  Recuperer telecharge le fichier, verifie qu il s agit d un PDF et l importe s il contient des fiches
+  competences ; sinon le message invite a essayer un autre candidat ou a deposer le fichier.
+- Fournisseur : Google Programmable Search si search.google_key et search.google_cx sont renseignes
+  dans config.php, sinon repli sans cle sur DuckDuckGo.
+
 ## 7.58 — 17/12/2026
 - Retour a la regle voulue : seul un REAC au format classique (fiches competences numerotees) est importe.
   La lecture des competences attestees sur la page publique, ajoutee en 7.57, est retiree. Un PDF en

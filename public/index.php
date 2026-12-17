@@ -241,6 +241,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=fiche&n=' . urlencode($target));
             exit;
         }
+        if ($action === 'reac_recherche' && $target !== '') {
+            try {
+                $recherche = new ReacSearch(new Http((string) $config['http']['user_agent'], (int) $config['http']['timeout']), $config);
+                $candidatsTrouves = $recherche->rechercher((string) ($_POST['intitule'] ?? ''));
+                $_SESSION['reac_candidats'][$target] = $candidatsTrouves;
+                $_SESSION['flash'] = $candidatsTrouves === []
+                    ? ['type' => 'err', 'text' => 'Aucun PDF candidat trouve. Deposer le REAC a la main.']
+                    : ['type' => 'ok', 'text' => count($candidatsTrouves) . ' PDF candidat(s) : verifiez la source puis recuperez.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Recherche impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
+        if ($action === 'reac_candidat' && $target !== '') {
+            try {
+                $urlCandidat = (string) ($_POST['url'] ?? '');
+                $recherche = new ReacSearch(new Http((string) $config['http']['user_agent'], (int) $config['http']['timeout']), $config);
+                $cheminCandidat = $recherche->telecharger($urlCandidat, rtrim((string) $config['paths']['tmp'], '/') . '/' . $target);
+                $importer = new ReacImporter(Db::pdo($config['db']), $config, new ReacParser());
+                $resultat = $importer->importPdf($cheminCandidat, $target, 'url', $urlCandidat);
+                if ((int) ($resultat['competences'] ?? 0) === 0) {
+                    throw new RuntimeException('Ce PDF n est pas un REAC classique exploitable. Essayez un autre candidat.');
+                }
+                $hoteCandidat = (string) (parse_url($urlCandidat, PHP_URL_HOST) ?: 'le web');
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'REAC importe depuis ' . $hoteCandidat . ' : ' . $resultat['competences'] . ' competences.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Recuperation impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
         if ($action === 'migration_reappliquer') {
             $version = (int) ($_POST['version'] ?? 0);
             try {
@@ -666,6 +698,26 @@ if ($page === 'dashboard') {
             . '<input type="hidden" name="action" value="reac_fetch">'
             . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
             . '<button>Télécharger depuis France Compétences</button></form>';
+        $candidatsReac = $_SESSION['reac_candidats'][$numero] ?? [];
+        echo '<form method="post" action="' . $actionFiche . '" style="margin:.2rem 0 .4rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="reac_recherche">'
+            . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+            . '<input type="hidden" name="intitule" value="' . View::e((string) ($fiche['intitule'] ?? '')) . '">'
+            . '<button type="submit" class="ghost">Chercher un REAC classique sur le web</button>'
+            . '<span class="muted">AFPA en premier, puis sites institutionnels.</span></form>';
+        if ($candidatsReac !== []) {
+            echo '<table style="margin:.2rem 0 .6rem"><thead><tr><th>Source</th><th>Titre</th><th></th></tr></thead><tbody>';
+            foreach ($candidatsReac as $candidatReac) {
+                echo '<tr><td>' . View::e((string) $candidatReac['domaine']) . '</td>'
+                    . '<td>' . View::e(mb_substr((string) $candidatReac['titre'], 0, 90)) . '</td>'
+                    . '<td><form method="post" action="' . $actionFiche . '">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="reac_candidat">'
+                    . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+                    . '<input type="hidden" name="url" value="' . View::e((string) $candidatReac['url']) . '">'
+                    . '<button class="small">Recuperer</button></form></td></tr>';
+            }
+            echo '</tbody></table>';
+        }
         echo '<p class="muted">Le connecteur lit la page publique de la fiche, en extrait les deux identifiants d export et récupère le référentiel. Si la route a changé, ou si le document n est pas exploitable, déposer le fichier ci-dessous.</p>';
         echo '<p class="muted" style="margin:.8rem 0 .3rem"><strong>ou</strong> déposer le fichier</p>';
         echo '<form method="post" enctype="multipart/form-data" action="' . $actionFiche . '" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)

@@ -44,4 +44,8 @@ return [
         'archives' => 3,   // archives d import conservees par famille
         'jours' => 30,     // duree de conservation des journaux et de l audit
     ],
+    'search' => [
+        'google_key' => '',
+        'google_cx'  => '',
+    ],
 ];
