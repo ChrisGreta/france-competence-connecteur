@@ -256,6 +256,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=' . (($_POST['retour'] ?? '') === 'etiquettes' ? 'etiquettes' : 'maj'));
             exit;
         }
+        if ($action === 'entretien') {
+            $rapportEntretien = Entretien::auto($config);
+            $_SESSION['flash'] = ['type' => 'ok', 'text' => implode(' ', $rapportEntretien)];
+            header('Location: index.php?p=imports');
+            exit;
+        }
         if ($action === 'maj_preparer') {
             try {
                 $updater = new Updater($config, dirname(__DIR__));
@@ -1216,7 +1222,7 @@ if ($page === 'dashboard') {
         usort($archives, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
         echo '<h3>' . View::e($libelle) . '</h3>';
         echo '<table><thead><tr><th>Archive</th><th>Taille</th><th>Téléchargée le</th><th></th></tr></thead><tbody>';
-        foreach (array_slice($archives, 0, 8) as $archive) {
+        foreach (array_slice($archives, 0, Entretien::ARCHIVES_GARDEES) as $archive) {
             $taille = (int) filesize($archive);
             echo '<tr><td>' . View::e(basename($archive)) . '</td>'
                 . '<td>' . number_format($taille / 1048576, 1, ',', ' ') . ' Mo</td>'
@@ -1228,11 +1234,21 @@ if ($page === 'dashboard') {
     if ($aucune) {
         echo '<p class="muted">Aucune archive conservée dans tmp/.</p>';
     } else {
-        echo '<p class="muted">Les archives restent dans tmp/, hors racine web ; ce lien est la seule voie d accès.</p>';
+        echo '<p class="muted">Les archives restent dans tmp/, hors racine web ; ce lien est la seule voie d accès. '
+            . 'Seules les ' . Entretien::ARCHIVES_GARDEES . ' plus récentes de chaque famille sont conservées, '
+            . 'les autres sont supprimées automatiquement.</p>';
         echo '<p class="muted">L avancement de chaque tranche du cron se lit dans <a href="?p=journal">Journal</a>.</p>';
     }
 
-    echo '<h2>Historique des runs</h2><table><thead><tr><th>Source</th><th>Date source</th><th>Début</th><th>Fin</th><th>Statut</th><th>Lues</th><th>Écrites</th><th>Message</th></tr></thead><tbody>';
+    echo '<h2>Entretien du stockage</h2>';
+    echo '<p class="muted">Purge immédiate : archives au-delà des ' . Entretien::ARCHIVES_GARDEES
+        . ' plus récentes de chaque famille, journaux et historique d audit de plus de '
+        . Entretien::JOURS_JOURNAUX . ' jours. Le cron applique le même entretien à chaque passage.</p>';
+    echo '<form method="post">' . View::csrfField($csrf)
+        . '<input type="hidden" name="action" value="entretien">'
+        . '<button class="ghost">Lancer l entretien maintenant</button></form>';
+
+    echo '<h2>Historique des runs</h2>';<table><thead><tr><th>Source</th><th>Date source</th><th>Début</th><th>Fin</th><th>Statut</th><th>Lues</th><th>Écrites</th><th>Message</th></tr></thead><tbody>';
     foreach ($repository->imports(50) as $run) {
         echo '<tr><td>' . View::e($run['source_kind']) . '</td><td>' . View::e((string) $run['source_date']) . '</td>'
             . '<td>' . View::e($run['started_at']) . '</td><td>' . View::e((string) $run['finished_at']) . '</td>'
