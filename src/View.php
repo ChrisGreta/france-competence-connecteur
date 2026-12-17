@@ -133,6 +133,7 @@ final class View
                 'etiquettes' => 'Étiquettes',
                 'imports' => 'Imports',
                 'maj' => 'Mise à jour',
+                'deploiement' => 'Déploiement',
                 'mail' => 'Mail',
                 'journal' => 'Journal',
                 'diag' => 'Diagnostic',
@@ -148,6 +149,7 @@ final class View
                 'maj' => '<path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 4v5h-5"/>',
                 'journal' => '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
                 'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+                'deploiement' => '<circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M12 7.5v9"/>',
                 'diag' => '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
                 'logout' => '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
             ];
@@ -155,7 +157,7 @@ final class View
                 ['cle' => 'gestion', 'libelle' => 'Gestion France Compétences', 'icone' => 'certifications',
                     'pages' => ['certifications', 'favoris', 'liens', 'etiquettes']],
                 ['cle' => 'admin', 'libelle' => 'Administration', 'icone' => 'maj',
-                    'pages' => ['imports', 'maj', 'journal', 'mail', 'diag']],
+                    'pages' => ['imports', 'maj', 'deploiement', 'journal', 'mail', 'diag']],
             ];
             $logoBase = '<ellipse cx="9" cy="5" rx="6" ry="2.5"/>'
                 . '<path d="M3 5v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5"/>'
