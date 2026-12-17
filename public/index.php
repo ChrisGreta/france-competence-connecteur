@@ -896,51 +896,59 @@ if ($page === 'dashboard') {
             . '<button>Ajouter</button></form>';
 
     } elseif ($onglet === 'volumes') {
-        echo '<p class="muted">Calcul réservé aux fiches favorites. Aucune valeur n est écrite à l import : '
-            . 'tant que le volume n est pas saisi, l écran applique 600 heures comme défaut de calcul, sans le stocker. '
-            . 'Le mode principal répartit ce volume au prorata des unités du REAC ; les deux autres modes pondèrent '
-            . 'sur ces unités ou sur les durées d épreuve des blocs.</p>';
+        echo '<p class="muted">Aucun volume n est calculé ni posé à l import. La répartition s obtient '
+            . 'uniquement sur demande, par une simulation qui porte sur les fiches favorites ; le résultat '
+            . 'est enregistré en base et peut être remplacé à tout moment.</p>';
         echo '<form method="get" class="filters"><input type="hidden" name="p" value="etiquettes">'
             . '<input type="hidden" name="onglet" value="volumes"><label>Fiche <select name="n" onchange="this.form.submit()">';
         foreach ($fichesVolume as $fiche) {
             $sel = $numeroVolume === (string) $fiche['numero_fiche'] ? ' selected' : '';
             echo '<option value="' . View::e((string) $fiche['numero_fiche']) . '"' . $sel . '>'
-                . ((int) $fiche['favori'] === 1 ? '★ ' : '') . View::e((string) $fiche['numero_fiche'] . ' — ' . (string) $fiche['intitule']) . '</option>';
+                . View::e((string) $fiche['numero_fiche'] . ' — ' . (string) $fiche['intitule'])
+                . ($fiche['volume_heures'] === null ? ' (sans simulation)' : '') . '</option>';
         }
         echo '</select></label></form>';
         if ($fichesVolume === []) {
             echo '<p class="muted">Aucune fiche favorite : ajoutez une étoile depuis la liste des certifications, '
-                . 'le calcul de volume ne s applique qu à ce périmètre.</p>';
-        }
-        if ($volume === null || $volume['lignes'] === []) {
+                . 'la simulation ne s applique qu à ce périmètre.</p>';
+        } elseif ($volume === null || $volume['lignes'] === []) {
             echo '<p class="muted">Aucune compétence chargée pour cette fiche : importez d abord son REAC.</p>';
         } else {
             echo '<form method="post" class="filters">' . View::csrfField($csrf)
-                . '<input type="hidden" name="action" value="volume_save"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
-                . ($volume['defaut'] ? '<span class="muted" style="align-self:center">défaut de calcul, non enregistré</span> ' : '')
-                . '<label>Volume <input type="number" name="heures" min="1" max="5000" step="1" value="' . View::e((string) (int) round($volume['heures'])) . '" style="width:6rem"> h</label>'
+                . '<input type="hidden" name="action" value="volume_simuler"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
+                . '<label>Volume à répartir <input type="number" name="heures" min="1" max="5000" step="1" value="'
+                . View::e((string) ($volume['simule'] ? (int) round($volume['heures']) : 600)) . '" style="width:6rem"> h</label>'
                 . '<label>Mode <select name="mode">';
             foreach ($modes as $cleMode => $libelleMode) {
                 $sel = $volume['mode'] === $cleMode ? ' selected' : '';
                 echo '<option value="' . $cleMode . '"' . $sel . '>' . $libelleMode . '</option>';
             }
-            echo '</select></label><button>Enregistrer</button></form>';
-            echo '<table><thead><tr><th>Bloc</th><th>Compétence</th><th>Unités</th><th>Part</th><th>Heures</th><th>Étiquettes</th></tr></thead><tbody>';
-            foreach ($volume['lignes'] as $ligne) {
-                echo '<tr><td>' . View::e($ligne['bloc']) . '</td><td>' . View::e($ligne['libelle']) . '</td><td>'
-                    . $ligne['unites'] . '</td><td>' . number_format($ligne['part'], 1, ',', ' ') . ' %</td><td>'
-                    . number_format($ligne['heures'], 0, ',', ' ') . ' h</td><td>'
-                    . View::e(implode(', ', $ligne['etiquettes'])) . '</td></tr>';
+            echo '</select></label>'
+                . '<button>' . ($volume['simule'] ? 'Remplacer la simulation' : 'Effectuer une simulation de répartition de formation') . '</button>'
+                . '</form>';
+            if (!$volume['simule']) {
+                echo '<p class="muted">Aucune simulation enregistrée. Les 600 heures proposées ne sont qu une valeur de saisie : '
+                    . 'rien n est calculé avant votre demande.</p>';
+            } else {
+                echo '<p class="muted">Simulation enregistrée : ' . number_format($volume['heures'], 0, ',', ' ') . ' h, mode '
+                    . View::e($modes[$volume['mode']] ?? $volume['mode']) . '.</p>';
+                echo '<table><thead><tr><th>Bloc</th><th>Compétence</th><th>Unités</th><th>Part</th><th>Heures</th><th>Étiquettes</th></tr></thead><tbody>';
+                foreach ($volume['lignes'] as $ligne) {
+                    echo '<tr><td>' . View::e($ligne['bloc']) . '</td><td>' . View::e($ligne['libelle']) . '</td><td>'
+                        . $ligne['unites'] . '</td><td>' . number_format($ligne['part'], 1, ',', ' ') . ' %</td><td>'
+                        . number_format($ligne['heures'], 0, ',', ' ') . ' h</td><td>'
+                        . View::e(implode(', ', $ligne['etiquettes'])) . '</td></tr>';
+                }
+                echo '</tbody></table>';
+                echo '<h2>Par étiquette</h2>';
+                echo '<table><thead><tr><th>Étiquette</th><th>Part</th><th>Heures</th></tr></thead><tbody>';
+                foreach ($volume['etiquettes'] as $blocEtiquette) {
+                    echo '<tr><td>' . View::e($blocEtiquette['libelle']) . '</td><td>'
+                        . number_format($blocEtiquette['part'], 1, ',', ' ') . ' %</td><td>'
+                        . number_format($blocEtiquette['heures'], 0, ',', ' ') . ' h</td></tr>';
+                }
+                echo '</tbody></table>';
             }
-            echo '</tbody></table>';
-            echo '<h2>Par étiquette</h2>';
-            echo '<table><thead><tr><th>Étiquette</th><th>Part</th><th>Heures</th></tr></thead><tbody>';
-            foreach ($volume['etiquettes'] as $blocEtiquette) {
-                echo '<tr><td>' . View::e($blocEtiquette['libelle']) . '</td><td>'
-                    . number_format($blocEtiquette['part'], 1, ',', ' ') . ' %</td><td>'
-                    . number_format($blocEtiquette['heures'], 0, ',', ' ') . ' h</td></tr>';
-            }
-            echo '</tbody></table>';
         }
 
     } else {
