@@ -41,39 +41,6 @@ final class ReacSource
         throw new RuntimeException('Lien d export introuvable (' . $derniere . '). Deposer le PDF a la main.');
     }
 
-    /**
-     * Competences attestees listees sur la page publique de la fiche.
-     * Utile pour les referentiels en tableau, dont le PDF ne se decoupe pas en fiches.
-     *
-     * @return string[]
-     */
-    public function competencesPage(string $numeroFiche): array
-    {
-        $slug = (string) preg_replace('/[^0-9]/', '', $numeroFiche);
-        $html = $this->http->get(self::FICHE . $slug . '/');
-        $sansScript = (string) preg_replace('#<(script|style)[^>]*>.*?</\\1>#is', ' ', $html);
-        $texte = html_entity_decode(
-            (string) preg_replace('/<[^>]+>/', "\n", $sansScript),
-            ENT_QUOTES | ENT_HTML5,
-            'UTF-8'
-        );
-        if (!preg_match('/Comp[eé]tences attest[eé]es\\s*:?\\s*(.{40,6000}?)(Modalit[eé]s d.?[eé]valuation|Blocs de comp[eé]tences)/siu', $texte, $m)) {
-            return [];
-        }
-        $liste = [];
-        foreach (preg_split('/\\R/', $m[1]) ?: [] as $ligne) {
-            $ligne = trim((string) preg_replace('/\\s+/u', ' ', $ligne));
-            if (mb_strlen($ligne) < 25) {
-                continue;
-            }
-            if (preg_match('/^Les comp[eé]tences attest[eé]es sont les suivantes/iu', $ligne)) {
-                continue;
-            }
-            $liste[] = $ligne;
-        }
-        return $liste;
-    }
-
     public function download(string $numeroFiche, string $directory): array
     {
         $target = $this->resolveExportUrl($numeroFiche);
