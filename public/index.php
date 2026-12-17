@@ -659,7 +659,13 @@ if ($page === 'dashboard') {
 
         echo '<dialog id="reac-import" style="max-width:620px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Referentiel REAC</strong><button class="ghost small">Fermer</button></form>';
         echo '<p class="muted">' . ($document === null ? 'Aucun referentiel charge pour cette fiche : les competences ne peuvent pas etre detaillees.' : 'Un referentiel est deja en place : le depot d un nouveau fichier le remplacera.') . '</p>';
-        echo '<form method="post" enctype="multipart/form-data" action="index.php?p=fiche&amp;n=' . urlencode($numero) . '" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)
+        echo '<form method="post" action="' . $actionFiche . '" style="margin-bottom:.4rem">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="reac_fetch">'
+            . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+            . '<button>Télécharger depuis France Compétences</button></form>';
+        echo '<p class="muted">Le connecteur lit la page publique de la fiche, en extrait les deux identifiants d export et récupère le référentiel. Si la route a changé, ou si le document n est pas exploitable, déposer le fichier ci-dessous.</p>';
+        echo '<p class="muted" style="margin:.8rem 0 .3rem"><strong>ou</strong> déposer le fichier</p>';
+        echo '<form method="post" enctype="multipart/form-data" action="' . $actionFiche . '" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)
             . '<input type="hidden" name="action" value="reac_upload"><input type="hidden" name="numero" value="' . View::e($numero) . '">'
             . '<input type="file" name="reac" accept="application/pdf,.txt" required>'
             . '<button type="submit">Importer le PDF ou le texte</button></form>';
