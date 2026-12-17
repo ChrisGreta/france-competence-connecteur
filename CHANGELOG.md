@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.35 — 17/12/2026
+- Diagnostic : bloc « Suivi des tâches » en tête de page. Il affiche la version installée,
+  la branche et le commit lus dans .git, la date de la dernière mise à jour, l heure du
+  prochain passage du cron de cinq minutes et le temps restant.
+- Tableau des fichiers déployés (version.txt, index, classes, schemas 008 et 009) avec taille,
+  date et empreinte SHA-256 tronquée, pour vérifier une mise à jour sans accès FTP.
+- Aucune écriture, aucun secret affiché ; si .git est absent, la date de version.txt sert de repère.
+
 ## 7.34 — 17/12/2026
 - Etiquettes : creation, modification, desactivation et suppression (refusee si l etiquette
   sert deja), rattachement a plusieurs secteurs par cases a cocher, compteur d usages.
