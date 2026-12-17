@@ -228,6 +228,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=fiche&n=' . urlencode($target));
             exit;
         }
+        if ($action === 'migration_reappliquer') {
+            $version = (int) ($_POST['version'] ?? 0);
+            try {
+                $migrationsRe = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
+                $migrationsRe->reinitialiser($version);
+                $resultatRe = $migrationsRe->appliquer();
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Schéma ' . $version . ' rejoué : '
+                    . (implode(', ', $resultatRe['appliquees']) !== '' ? implode(', ', $resultatRe['appliquees']) : 'rien à appliquer') . '.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Schéma ' . $version . ' en échec : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=' . (($_POST['retour'] ?? '') === 'etiquettes' ? 'etiquettes' : 'deploiement'));
+            exit;
+        }
         if ($action === 'migration_appliquer') {
             try {
                 $migrations = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
@@ -885,6 +899,23 @@ if ($page === 'dashboard') {
             }
         } catch (Throwable $e) {
             echo '<div class="err">Etat des migrations illisible : ' . View::e($e->getMessage()) . '</div>';
+        }
+        try {
+            $journalGarde = (new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema')))->journalLignes();
+            echo '<table><thead><tr><th>Script</th><th>Statut</th><th>Message</th></tr></thead><tbody>';
+            foreach ($journalGarde as $ligneGarde) {
+                echo '<tr><td>' . View::e((string) $ligneGarde['fichier']) . '</td><td>'
+                    . ($ligneGarde['statut'] === 'ok' ? '<span class="tag ok">ok</span>' : '<span class="tag ko">' . View::e((string) $ligneGarde['statut']) . '</span>')
+                    . '</td><td>' . View::e((string) ($ligneGarde['message'] ?? '')) . '</td></tr>';
+            }
+            echo '</tbody></table>';
+            echo '<form method="post" class="filters">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="migration_reappliquer">'
+                . '<input type="hidden" name="retour" value="etiquettes">'
+                . '<input type="hidden" name="version" value="8">'
+                . '<button>Rejouer le schéma 008 etiquettes</button></form>';
+        } catch (Throwable $e) {
+            echo '<div class="err">Journal des migrations illisible : ' . View::e($e->getMessage()) . '</div>';
         }
         echo '<form method="post" class="filters">' . View::csrfField($csrf)
             . '<input type="hidden" name="action" value="migration_appliquer">'
