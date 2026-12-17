@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.52 — 17/12/2026
+- Entretien du stockage (src/Entretien.php) : seules les 3 archives d import les plus recentes de
+  chaque famille sont conservees, les extractions XML de plus de 30 jours sont effacees, cron.log
+  tourne au-dela de 30 jours et les journaux plus anciens sont supprimes, audit_change et
+  audit_import sont purges au-dela de 30 jours. Applique a chaque passage du cron, commande
+  entretien en CLI, bouton « Lancer l entretien maintenant » sur la page Imports. Reglages dans
+  config.php rubrique entretien (archives, jours).
+
 ## 7.51 — 17/12/2026
 - Correction de la page Etiquettes : l objet Etiquettes n etait jamais instancie dans index.php,
   toutes les pages et actions du domaine levaient une erreur fatale sur null. Instanciation ajoutee
