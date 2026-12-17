@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 7.49 — 17/12/2026
+- Mobile : la colonne Activites types ouverte porte un bouton Fermer, en plus du numero qui referme
+  le volet ; le chevron de la premiere colonne indique l etat ouvert ou ferme.
+
 ## 7.48 — 17/12/2026
 - Mobile : la colonne du numero d activite porte la bascule ; la colonne Activites types reste
   masquee jusqu a l ouverture, puis s affiche avec le libelle complet. Les competences gagnent
