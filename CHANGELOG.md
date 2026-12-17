@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.57 — 17/12/2026
+- Referentiels en tableau (certificateurs prives) : quand le PDF telecharge ne livre aucune fiche
+  competence, le connecteur lit la liste des competences attestees sur la page publique de la fiche
+  et importe ces competences, en le signalant clairement. Les criteres de ce format restent absents,
+  donc l etape 1 demeure incomplete et la simulation reste fermee : c est le comportement attendu.
+
 ## 7.56 — 17/12/2026
 - Modale REAC : bouton « Telecharger depuis France Competences » place en premier, qui lit la page
   publique de la fiche, en extrait les deux identifiants d export et importe le referentiel. Le depot
