@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.51 — 17/12/2026
+- Correction de la page Etiquettes : l objet Etiquettes n etait jamais instancie dans index.php,
+  toutes les pages et actions du domaine levaient une erreur fatale sur null. Instanciation ajoutee
+  au bootstrap. La garde de schema ne capture plus que les erreurs PDO, une erreur de code ne peut
+  plus etre masquee en faux message de tables manquantes.
+
 ## 7.50 — 17/12/2026
 - Etiquettes : la page affiche l erreur SQL exacte au lieu du message generique sur les tables
   manquantes, et liste les tables ref_ reellement presentes. Le diagnostic ne depend plus du texte
