@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.50 — 17/12/2026
+- Etiquettes : la page affiche l erreur SQL exacte au lieu du message generique sur les tables
+  manquantes, et liste les tables ref_ reellement presentes. Le diagnostic ne depend plus du texte
+  de la garde.
+
 ## 7.49 — 17/12/2026
 - Mobile : la colonne Activites types ouverte porte un bouton Fermer, en plus du numero qui referme
   le volet ; le chevron de la premiere colonne indique l etat ouvert ou ferme.
