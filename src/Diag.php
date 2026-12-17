@@ -13,6 +13,8 @@ final class Diag
         echo '<h1>Diagnostic</h1>';
         echo '<p class="muted">Environnement, extensions, convertisseurs PDF, dossier temporaire et base. '
             . 'Aucun secret n est affiche.</p>';
+        Suivi::page();
+
         foreach (self::sections($config) as $section) {
             echo '<h2>' . View::e($section['titre']) . '</h2><table><tbody>';
             foreach ($section['lignes'] as $ligne) {
