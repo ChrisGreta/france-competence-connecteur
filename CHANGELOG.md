@@ -6,13 +6,13 @@
 - Secteurs de reference crees par le schema 008 (11 secteurs), avec ajout libre depuis l ecran.
 - Propositions par lexique limitees aux fiches favorites : la liste fermee des etiquettes
   existantes est la seule source, aucune etiquette n est creee automatiquement.
-- Volumes : part de chaque competence dans le referentiel, en pourcentage et en heures.
-  Calcul reserve aux fiches favorites, jamais applique a l import : le mode principal repartit
-  un volume total saisi (600 h affichees par defaut, mais non stockees), les modes secondaires
-  ponderant sur les parts REAC
-  (savoir-faire + savoirs) et « durees d epreuve » des blocs.
+- Volumes : aucune valeur posee a l import ni affichee d office. Le bouton « Effectuer une
+  simulation de repartition de formation » calcule, pour une fiche favorite, la part de chaque
+  competence en pourcentage et en heures, puis l enregistre ; une nouvelle simulation remplace
+  la precedente. Trois modes : volume total saisi (600 h proposees a la saisie seulement),
+  parts REAC (savoir-faire + savoirs) et durees d epreuve des blocs.
 - Schema 009 : volume_heures et volume_mode sur la certification, poids et part manuels
-  prevus sur la competence et le lien etiquette, jamais ecrases par un recalcul.
+  prevus sur la competence et le lien etiquette ; rien n est ecrit sans simulation demandee.
 - Commandes etiquette:auto (propositions) et volume:calc (parts des favoris) en ligne de commande.
 
 ## 7.33 — 17/12/2026
