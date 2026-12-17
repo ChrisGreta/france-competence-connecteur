@@ -241,6 +241,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=fiche&n=' . urlencode($target));
             exit;
         }
+        if ($action === 'reac_recherche' && $target !== '') {
+            try {
+                $recherche = new ReacSearch(new Http((string) $config['http']['user_agent'], (int) $config['http']['timeout']), $config);
+                $candidatsTrouves = $recherche->rechercher((string) ($_POST['intitule'] ?? ''));
+                $_SESSION['reac_candidats'][$target] = $candidatsTrouves;
+                $_SESSION['flash'] = $candidatsTrouves === []
+                    ? ['type' => 'err', 'text' => 'Aucun PDF candidat trouve. Utilisez la requete Google ci-dessus.']
+                    : ['type' => 'ok', 'text' => count($candidatsTrouves) . ' PDF candidat(s) : ouvrez celui qui correspond, puis deposez-le.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Recherche impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
         if ($action === 'migration_reappliquer') {
             $version = (int) ($_POST['version'] ?? 0);
             try {
@@ -674,6 +688,24 @@ if ($page === 'dashboard') {
             . '<input type="text" name="q" value="' . View::e($requeteGoogle) . '" style="flex:1;min-width:320px">'
             . '<button type="submit" class="ghost">Chercher sur Google</button></form>';
         echo '<p class="muted">La requete cherche un REAC au format classique pour cette fiche. Ouvrez le PDF trouve, verifiez que c est bien ce titre, puis deposez-le ci-dessous.</p>';
+        $candidatsReac = $_SESSION['reac_candidats'][$numero] ?? [];
+        echo '<form method="post" action="' . $actionFiche . '" style="margin:.1rem 0 .3rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="reac_recherche">'
+            . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+            . '<input type="hidden" name="intitule" value="' . View::e($intituleFiche) . '">'
+            . '<button type="submit" class="ghost">Chercher les PDF candidats</button>'
+            . '<span class="muted">AFPA d abord, puis sites institutionnels. Aucun fichier n est importe automatiquement.</span></form>';
+        if ($candidatsReac !== []) {
+            echo '<table style="margin:.2rem 0 .6rem"><thead><tr><th>Source</th><th>Document</th></tr></thead><tbody>';
+            foreach ($candidatsReac as $candidatReac) {
+                echo '<tr><td>' . View::e((string) $candidatReac['domaine'])
+                    . (!empty($candidatReac['prioritaire']) ? ' <strong>AFPA</strong>' : '') . '</td>'
+                    . '<td><a href="' . View::e((string) $candidatReac['url']) . '" target="_blank" rel="noopener">'
+                    . View::e(mb_substr((string) $candidatReac['titre'], 0, 90)) . '</a></td></tr>';
+            }
+            echo '</tbody></table>';
+            echo '<p class="muted">Ouvrez le lien dans un onglet, enregistrez le PDF, puis deposez-le ci-dessous.</p>';
+        }
         echo '<p class="muted">Le connecteur lit la page publique de la fiche, en extrait les deux identifiants d export et récupère le référentiel. Si la route a changé, ou si le document n est pas exploitable, déposer le fichier ci-dessous.</p>';
         echo '<p class="muted" style="margin:.8rem 0 .3rem"><strong>ou</strong> déposer le fichier</p>';
         echo '<form method="post" enctype="multipart/form-data" action="' . $actionFiche . '" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' . View::csrfField($csrf)

@@ -9,7 +9,7 @@ declare(strict_types=1);
 final class RncpXmlImporter
 {
     /** Version du moteur XML, rappelee dans les messages d erreur. */
-    public const VERSION = '7.60';
+    public const VERSION = '7.61';
 
     public function __construct(private PDO $pdo, private array $config) {}
 

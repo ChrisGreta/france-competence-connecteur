@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.61 — 17/12/2026
+- La recherche cote connecteur revient, mais en lecture seule : le bouton Chercher les PDF candidats
+  interroge le web, met l AFPA et les sites institutionnels en tete, et affiche une liste de liens
+  (domaine et titre). Aucun fichier n est telecharge ni importe par le connecteur : l utilisateur ouvre
+  le PDF dans un onglet, l enregistre et le depose dans le champ prevu.
+- La requete Google preparee reste disponible au-dessus, pour les cas ou la recherche integree ne
+  renvoie rien (pas de cle Google, DuckDuckGo filtre).
+
 ## 7.60 — 17/12/2026
 - La recuperation automatique des candidats est retiree : le connecteur ne telecharge plus et n importe
   plus de PDF trouve sur le web. La modale REAC propose seulement une requete Google preparee
