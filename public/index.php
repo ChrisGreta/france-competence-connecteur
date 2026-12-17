@@ -912,6 +912,8 @@ if ($page === 'dashboard') {
     echo '<button type="submit">Envoyer un message de test</button></form>';
     echo '<p class="muted">Le message part immédiatement. S il est accepté mais n arrive pas, vérifier les indésirables, '
         . 'puis les filtres anti-spam de l hébergement et la cohérence du domaine de l expéditeur.</p>';
+} elseif ($page === 'diag') {
+    Diag::page($config);
 } elseif ($page === 'journal') {
     $journal = new Journal($config);
     $choix = [200, 1000, 5000, 20000];

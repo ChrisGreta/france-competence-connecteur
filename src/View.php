@@ -119,6 +119,7 @@ final class View
                 'maj' => 'Mise à jour',
                 'mail' => 'Mail',
                 'journal' => 'Journal',
+                'diag' => 'Diagnostic',
                 'favoris' => 'Favoris',
             ];
             echo '<header><span class="brand">Base tampon RNCP</span>';

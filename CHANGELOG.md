@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.31 — 17/12/2026
+- Le diagnostic passe dans le backoffice : onglet « Diagnostic », derrière la clé, qui
+  affiche la version installée, PHP et les extensions, les convertisseurs PDF et la voie
+  retenue, le dossier temporaire et le journal du cron, la configuration, la connexion à
+  la base, l état du schéma 006, le nombre de certifications, le curseur XML et le
+  dernier import.
+- public/diag.php disparaît : plus aucun fichier de diagnostic accessible par URL.
+
+
 ## 7.30 — 17/12/2026
 - Version de reference du depot : elle reunit l interface de la 7.27 (identite repliee,
   bouton REAC a droite du titre, fiche en tableau) et le moteur de la 7.28 (empreinte
