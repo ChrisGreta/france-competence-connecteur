@@ -211,6 +211,26 @@ try {
                 : 'REAC importe depuis le texte : ' . $resultat['competences'] . ' competences.');
             break;
 
+        case 'volume:calc':
+            $etiquettesVolume = new Etiquettes(Db::pdo($config['db']));
+            $rapport = $etiquettesVolume->recalculerFavoris();
+            if ($rapport === []) {
+                out('Aucune fiche favorite : rien a calculer.');
+                break;
+            }
+            foreach ($rapport as $ligne) {
+                out($ligne['numero'] . ' : ' . $ligne['competences'] . ' competences, mode ' . $ligne['mode']
+                    . ', ' . (int) round($ligne['heures']) . ' h'
+                    . ($ligne['defaut'] ? ' (defaut de calcul, non enregistre)' : ''));
+            }
+            break;
+
+        case 'etiquette:auto':
+            $etiquettesCli = new Etiquettes(Db::pdo($config['db']));
+            $resEtiquettes = $etiquettesCli->proposerFavoris();
+            out($resEtiquettes['propositions'] . ' proposition(s) sur ' . $resEtiquettes['fiches'] . ' fiche(s) favorite(s).');
+            break;
+
         case 'link:auto':
             $numero = $positionals[0] ?? (string) ($options['fiche'] ?? 'RNCP38667');
             $importer = new ReacImporter(Db::pdo($config['db']), $config, new ReacParser());
@@ -299,7 +319,9 @@ try {
             out('  reac:fetch RNCP38667                  telecharge le PDF du REAC');
             out('  reac:import --file=... --fiche=...    parse un PDF (necessite pdftotext)');
             out('  reac:text --file=... --fiche=...      charge le texte issu de pdftotext -layout');
-            out('  link:auto [RNCP38667]                 propose les liens REAC / RNCP');
+            out('  link:auto [RNCP38667]                 propose les liens REAC / RNCP
+  etiquette:auto                        propose des etiquettes pour les favoris
+  volume:calc                           calcule les parts de volume des favoris');
             out('  link:list [RNCP38667]                 liens a valider');
             out('  link:validate ID [--comment=...]');
             out('  status | search "mot" | show RNCP38667');
