@@ -329,7 +329,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             exit;
         }
         if ($action === 'etiquette_save') {
-            $resultatSave = $etiquettes->enregistrerEtiquette($_POST, array_map('intval', (array) ($_POST['secteurs'] ?? [])));
+            $secteursEnvoyes = (array_key_exists('secteurs', $_POST) || isset($_POST['secteurs_poses']))
+                ? array_map('intval', (array) ($_POST['secteurs'] ?? []))
+                : null;
+            $resultatSave = $etiquettes->enregistrerEtiquette($_POST, $secteursEnvoyes);
             $_SESSION['flash'] = ['type' => str_starts_with($resultatSave, 'etiquette enregistree') ? 'ok' : 'err', 'text' => $resultatSave];
             header('Location: index.php?p=etiquettes&onglet=etiquettes');
             exit;
@@ -1016,7 +1019,8 @@ if ($page === 'dashboard') {
         if ($edition !== null) {
         echo '<p class="muted">Secteurs de l étiquette (plusieurs choix possibles) :</p>';
         echo '<form method="post" class="filters">' . View::csrfField($csrf)
-            . '<input type="hidden" name="action" value="etiquette_save">';
+            . '<input type="hidden" name="action" value="etiquette_save">'
+            . '<input type="hidden" name="secteurs_poses" value="1">';
         if ($edition !== null) {
             echo '<input type="hidden" name="id" value="' . (int) $edition['id'] . '">'
                 . '<input type="hidden" name="code" value="' . View::e((string) $edition['code']) . '">'
