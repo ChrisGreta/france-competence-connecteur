@@ -122,6 +122,7 @@ final class View
             . 'nav.menu-groupe .sous-menu a.on svg,nav.menu-groupe .sous-menu a:hover svg{color:#14304a}'
             . 'header a.deconnexion{margin-left:auto;display:flex;align-items:center;gap:.4rem}'
             . ".basculeur{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.burger{display:none;align-items:center;gap:.4rem;background:rgba(255,255,255,.14);border-radius:6px;padding:.4rem .55rem;color:#fff;font-size:14px;cursor:pointer}.burger svg{width:18px;height:18px;flex:0 0 18px}#voile,#tiroir{display:none}.tiroir-tete{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.4rem;border-bottom:1px solid #e3e9f0;margin-bottom:.4rem}#tiroir h3{margin:1rem 0 .35rem;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#5b6b7c}#tiroir a{display:flex;align-items:center;gap:.6rem;padding:.6rem .5rem;border-radius:6px;color:#1b2430;text-decoration:none;font-size:15px}#tiroir a.on,#tiroir a:active{background:#eef3f8;font-weight:600}#tiroir svg{width:18px;height:18px;flex:0 0 18px;stroke:#5b6b7c;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tiroir .fermer{font-size:24px;line-height:1;color:#5b6b7c;cursor:pointer;padding:0 .3rem}@media(max-width:860px){header nav,header>a.deconnexion{display:none}.burger{display:inline-flex}#voile{display:block;position:fixed;inset:0;background:rgba(12,28,44,.45);opacity:0;pointer-events:none;transition:opacity .18s;z-index:60}#tiroir{display:block;position:fixed;top:0;left:0;bottom:0;width:84%;max-width:330px;background:#fff;z-index:70;transform:translateX(-102%);transition:transform .2s ease;overflow-y:auto;padding:1rem 1rem 2rem;box-shadow:2px 0 18px rgba(20,48,74,.25)}.basculeur:checked ~ #voile{opacity:1;pointer-events:auto}.basculeur:checked ~ #tiroir{transform:none}}"
+            . "header{gap:.6rem}.brand{display:inline-flex;align-items:center;gap:.45rem}.brand svg{width:20px;height:20px;flex:0 0 20px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mobile-actions{display:none;margin-left:auto;align-items:center;gap:.35rem}.mobile-actions a{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.14)}.mobile-actions a:active{background:rgba(255,255,255,.3)}.mobile-actions svg{width:19px;height:19px;flex:0 0 19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}@media(max-width:860px){header{padding:.45rem .7rem;gap:.4rem;flex-wrap:nowrap}.brand .brand-texte{display:none}.brand svg{width:24px;height:24px;flex:0 0 24px}.mobile-actions{display:flex}.burger{padding:.45rem;font-size:0;gap:0;line-height:0}.burger svg{width:22px;height:22px;flex:0 0 22px}}"
             . '</style></head><body><input type="checkbox" id="basculeur-tiroir" class="basculeur" aria-hidden="true">';
 
         if ($authenticated) {
@@ -156,7 +157,12 @@ final class View
                 ['cle' => 'admin', 'libelle' => 'Administration', 'icone' => 'maj',
                     'pages' => ['imports', 'maj', 'journal', 'mail', 'diag']],
             ];
-            echo '<header><span class="brand">Base tampon RNCP</span>'
+            $logoBase = '<ellipse cx="9" cy="5" rx="6" ry="2.5"/>'
+                . '<path d="M3 5v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5"/>'
+                . '<path d="M3 11v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-6"/>'
+                . '<path d="M18.5 9.5l2.2 2.5-2.2 2.5"/><path d="M22.3 9.5L20.1 12l2.2 2.5"/>';
+            echo '<header><span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true">' . $logoBase . '</svg>'
+                . '<span class="brand-texte">Base tampon RNCP</span></span>'
                 . '<label for="basculeur-tiroir" class="burger" aria-label="Ouvrir le menu">'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</label>';
             echo '<nav><a class="avec-icone' . ($page === 'dashboard' ? ' on' : '') . '" href="?p=dashboard">'
@@ -175,6 +181,12 @@ final class View
                 echo '</div></details></nav>';
             }
             echo '<a class="deconnexion" href="?logout=1"><svg viewBox="0 0 24 24" aria-hidden="true">' . $icones['logout'] . '</svg>Déconnexion</a></header>';
+            echo '<div class="mobile-actions">'
+                . '<a href="?p=dashboard" aria-label="Tableau de bord" title="Tableau de bord"><svg viewBox="0 0 24 24" aria-hidden="true">'
+                . '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>'
+                . '<rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></a>'
+                . '<a href="?logout=1" aria-label="Déconnexion" title="Déconnexion"><svg viewBox="0 0 24 24" aria-hidden="true">'
+                . '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/></svg></a></div>';
             echo '<label for="basculeur-tiroir" id="voile" aria-label="Fermer le menu"></label>';
             echo '<aside id="tiroir" aria-label="Menu principal">';
             echo '<div class="tiroir-tete"><strong style="font-size:15px">Base tampon RNCP</strong>'
