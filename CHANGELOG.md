@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.38 — 17/12/2026
+- Etiquettes : si les tables 008 et 009 ne sont pas encore installees, la page affiche desormais un
+  message explicite avec le lien vers install.php, au lieu de rester vide.
+- Aucune autre page n est modifiee.
+
 ## 7.37 — 17/12/2026
 - Mobile : en-tete sur une seule ligne. Le nom « Base tampon RNCP » laisse place a une icone de
   base de donnees avec les chevrons API ; le bouton Menu perd son texte et ne garde que le
