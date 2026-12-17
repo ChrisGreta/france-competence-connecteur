@@ -783,26 +783,189 @@ if ($page === 'dashboard') {
     }
 
 } elseif ($page === 'etiquettes') {
-    $propositions = $repository->propositions();
-    echo '<h1>Étiquettes proposées</h1>';
-    echo '<p class="muted">Propositions issues des règles de libellé. Aucune affectation n est appliquée avant acceptation.</p>';
-    if ($propositions === []) {
-        echo '<p class="muted">Aucune proposition en attente.</p>';
-    } else {
-        echo '<table><thead><tr><th>Fiche</th><th>Compétence</th><th>Étiquette</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
-        foreach ($propositions as $proposition) {
-            echo '<tr><td>' . View::e((string) $proposition['numero_fiche']) . '</td>'
-                . '<td>' . View::e((string) ($proposition['competence'] ?? $proposition['savoir_faire'])) . '</td>'
-                . '<td>' . View::e($proposition['etiquette_code']) . '</td>'
-                . '<td>' . View::e($proposition['methode']) . '</td><td>' . View::e((string) $proposition['score']) . '</td>'
-                . '<td style="white-space:nowrap"><form method="post" style="display:inline">' . View::csrfField($csrf)
-                . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
-                . '<input type="hidden" name="statut" value="acceptee"><button class="small">Accepter</button></form> '
+    $onglet = (string) ($_GET['onglet'] ?? 'etiquettes');
+    $secteurFiltre = (int) ($_GET['secteur'] ?? 0);
+    $edition = (int) ($_GET['id'] ?? 0) > 0 ? $etiquettes->etiquette((int) $_GET['id']) : null;
+    $secteurs = $etiquettes->secteurs();
+    $choixSecteurs = $edition === null ? [] : $etiquettes->secteursDe((int) $edition['id']);
+    $fichesVolume = $etiquettes->fichesVolume();
+    $numeroVolume = trim((string) ($_GET['n'] ?? ''));
+    if ($numeroVolume === '' && $fichesVolume !== []) {
+        $numeroVolume = (string) $fichesVolume[0]['numero_fiche'];
+    }
+    $volume = $numeroVolume === '' ? null : $etiquettes->volume($numeroVolume);
+    $modes = [
+        'heures' => 'Volume total saisi (600 h par défaut)',
+        'reac' => 'Parts calculées sur le REAC',
+        'epreuve' => 'Parts calées sur les durées d épreuve',
+    ];
+
+    echo '<h1>Étiquettes et secteurs</h1>';
+    echo '<p style="display:flex;gap:1rem;flex-wrap:wrap;margin:.4rem 0 1.2rem">';
+    foreach (['etiquettes' => 'Étiquettes', 'secteurs' => 'Secteurs', 'volumes' => 'Volumes', 'propositions' => 'Propositions'] as $cle => $titre) {
+        $style = $onglet === $cle ? 'border-bottom:2px solid #4b6cb7;font-weight:600;padding-bottom:.2rem' : 'padding-bottom:.2rem';
+        echo '<a href="index.php?p=etiquettes&amp;onglet=' . $cle . '" style="' . $style . '">' . $titre . '</a>';
+    }
+    echo '</p>';
+
+    if ($onglet === 'etiquettes') {
+        $liste = $etiquettes->etiquettes($secteurFiltre);
+        echo '<form method="get" class="filters"><input type="hidden" name="p" value="etiquettes">'
+            . '<input type="hidden" name="onglet" value="etiquettes"><label>Secteur '
+            . '<select name="secteur" onchange="this.form.submit()"><option value="0">Tous les secteurs</option>';
+        foreach ($secteurs as $secteur) {
+            $sel = $secteurFiltre === (int) $secteur['id'] ? ' selected' : '';
+            echo '<option value="' . (int) $secteur['id'] . '"' . $sel . '>' . View::e($secteur['libelle']) . '</option>';
+        }
+        echo '</select></label></form>';
+        echo '<table><thead><tr><th>Code</th><th>Libellé</th><th>Famille</th><th>Secteurs</th><th>Usages</th><th>État</th><th></th></tr></thead><tbody>';
+        foreach ($liste as $ligne) {
+            $usages = (int) $ligne['nb_comp'] . ' comp. · ' . (int) $ligne['nb_sf'] . ' sf';
+            echo '<tr><td>' . View::e($ligne['code']) . '</td><td>'
+                . ($ligne['couleur'] ? '<span style="display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:' . View::e($ligne['couleur']) . '"></span> ' : '')
+                . View::e($ligne['libelle']) . '</td><td>' . View::e($ligne['famille']) . '</td><td>'
+                . View::e((string) ($ligne['secteurs'] ?? '')) . '</td><td>' . View::e($usages) . '</td><td>'
+                . ((int) $ligne['actif'] === 1 ? 'active' : '<span class="muted">inactive</span>') . '</td>'
+                . '<td style="white-space:nowrap"><a href="index.php?p=etiquettes&amp;onglet=etiquettes&amp;id=' . (int) $ligne['id'] . '">Modifier</a> '
                 . '<form method="post" style="display:inline">' . View::csrfField($csrf)
-                . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
-                . '<input type="hidden" name="statut" value="refusee"><button class="small danger">Refuser</button></form></td></tr>';
+                . '<input type="hidden" name="action" value="etiquette_desactiver"><input type="hidden" name="id" value="' . (int) $ligne['id'] . '">'
+                . '<button class="small">' . ((int) $ligne['actif'] === 1 ? 'Désactiver' : 'Réactiver') . '</button></form> '
+                . '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="etiquette_delete"><input type="hidden" name="id" value="' . (int) $ligne['id'] . '">'
+                . '<button class="small danger">Supprimer</button></form></td></tr>';
+        }
+        if ($liste === []) {
+            echo '<tr><td colspan="7" class="muted">Aucune étiquette pour ce filtre.</td></tr>';
         }
         echo '</tbody></table>';
+
+        echo '<h2>' . ($edition === null ? 'Nouvelle étiquette' : 'Modifier ' . View::e($edition['code'])) . '</h2>';
+        echo '<form method="post" class="filters">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="etiquette_save">';
+        if ($edition !== null) {
+            echo '<input type="hidden" name="id" value="' . (int) $edition['id'] . '">';
+        }
+        echo '<label>Code <input name="code" value="' . View::e((string) ($edition['code'] ?? '')) . '" required></label>'
+            . '<label>Libellé <input name="libelle" value="' . View::e((string) ($edition['libelle'] ?? '')) . '" required></label>'
+            . '<label>Famille <select name="famille">';
+        foreach (['domaine' => 'Domaine', 'transverse' => 'Transverse', 'vigilance' => 'Vigilance'] as $cleFamille => $libelleFamille) {
+            $sel = (string) ($edition['famille'] ?? 'domaine') === $cleFamille ? ' selected' : '';
+            echo '<option value="' . $cleFamille . '"' . $sel . '>' . $libelleFamille . '</option>';
+        }
+        echo '</select></label><label>Couleur <input type="color" name="couleur" value="'
+            . View::e((string) ($edition['couleur'] ?? '#4b6cb7')) . '"></label>'
+            . '<label><input type="checkbox" name="actif" value="1"'
+            . ($edition === null || (int) $edition['actif'] === 1 ? ' checked' : '') . '> active</label>'
+            . '<button>Enregistrer</button></form>';
+        if ($edition !== null) {
+        echo '<p class="muted">Secteurs de l étiquette (plusieurs choix possibles) :</p>';
+        echo '<form method="post" class="filters">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="etiquette_save">';
+        if ($edition !== null) {
+            echo '<input type="hidden" name="id" value="' . (int) $edition['id'] . '">'
+                . '<input type="hidden" name="code" value="' . View::e((string) $edition['code']) . '">'
+                . '<input type="hidden" name="libelle" value="' . View::e((string) $edition['libelle']) . '">'
+                . '<input type="hidden" name="famille" value="' . View::e((string) $edition['famille']) . '">'
+                . '<input type="hidden" name="couleur" value="' . View::e((string) ($edition['couleur'] ?? '')) . '">'
+                . ((int) $edition['actif'] === 1 ? '<input type="hidden" name="actif" value="1">' : '');
+        }
+        foreach ($secteurs as $secteur) {
+            $coche = in_array((int) $secteur['id'], $choixSecteurs, true) ? ' checked' : '';
+            echo '<label style="font-weight:400"><input type="checkbox" name="secteurs[]" value="' . (int) $secteur['id'] . '"' . $coche . '> '
+                . View::e($secteur['libelle']) . '</label>';
+        }
+        echo '<button>Affecter les secteurs</button></form>';
+        }
+
+    } elseif ($onglet === 'secteurs') {
+        echo '<table><thead><tr><th>Code</th><th>Libellé</th><th>Ordre</th><th>Étiquettes</th><th></th></tr></thead><tbody>';
+        foreach ($secteurs as $secteur) {
+            echo '<tr><td>' . View::e($secteur['code']) . '</td><td>' . View::e($secteur['libelle']) . '</td><td>'
+                . (int) $secteur['ordre'] . '</td><td>' . (int) $secteur['nb_etiquettes'] . '</td>'
+                . '<td><form method="post" style="display:inline">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="secteur_delete"><input type="hidden" name="id" value="' . (int) $secteur['id'] . '">'
+                . '<button class="small danger">Supprimer</button></form></td></tr>';
+        }
+        echo '</tbody></table>';
+        echo '<h2>Ajouter un secteur</h2>';
+        echo '<form method="post" class="filters">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="secteur_save">'
+            . '<label>Code <input name="code" placeholder="logistique" required></label>'
+            . '<label>Libellé <input name="libelle" placeholder="Logistique et transport" required></label>'
+            . '<label>Ordre <input type="number" name="ordre" value="50" style="width:5rem"></label>'
+            . '<button>Ajouter</button></form>';
+
+    } elseif ($onglet === 'volumes') {
+        echo '<p class="muted">Calcul réservé aux fiches favorites. Aucune valeur n est écrite à l import : '
+            . 'tant que le volume n est pas saisi, l écran applique 600 heures comme défaut de calcul, sans le stocker. '
+            . 'Le mode principal répartit ce volume au prorata des unités du REAC ; les deux autres modes pondèrent '
+            . 'sur ces unités ou sur les durées d épreuve des blocs.</p>';
+        echo '<form method="get" class="filters"><input type="hidden" name="p" value="etiquettes">'
+            . '<input type="hidden" name="onglet" value="volumes"><label>Fiche <select name="n" onchange="this.form.submit()">';
+        foreach ($fichesVolume as $fiche) {
+            $sel = $numeroVolume === (string) $fiche['numero_fiche'] ? ' selected' : '';
+            echo '<option value="' . View::e((string) $fiche['numero_fiche']) . '"' . $sel . '>'
+                . ((int) $fiche['favori'] === 1 ? '★ ' : '') . View::e((string) $fiche['numero_fiche'] . ' — ' . (string) $fiche['intitule']) . '</option>';
+        }
+        echo '</select></label></form>';
+        if ($fichesVolume === []) {
+            echo '<p class="muted">Aucune fiche favorite : ajoutez une étoile depuis la liste des certifications, '
+                . 'le calcul de volume ne s applique qu à ce périmètre.</p>';
+        }
+        if ($volume === null || $volume['lignes'] === []) {
+            echo '<p class="muted">Aucune compétence chargée pour cette fiche : importez d abord son REAC.</p>';
+        } else {
+            echo '<form method="post" class="filters">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="volume_save"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
+                . ($volume['defaut'] ? '<span class="muted" style="align-self:center">défaut de calcul, non enregistré</span> ' : '')
+                . '<label>Volume <input type="number" name="heures" min="1" max="5000" step="1" value="' . View::e((string) (int) round($volume['heures'])) . '" style="width:6rem"> h</label>'
+                . '<label>Mode <select name="mode">';
+            foreach ($modes as $cleMode => $libelleMode) {
+                $sel = $volume['mode'] === $cleMode ? ' selected' : '';
+                echo '<option value="' . $cleMode . '"' . $sel . '>' . $libelleMode . '</option>';
+            }
+            echo '</select></label><button>Enregistrer</button></form>';
+            echo '<table><thead><tr><th>Bloc</th><th>Compétence</th><th>Unités</th><th>Part</th><th>Heures</th><th>Étiquettes</th></tr></thead><tbody>';
+            foreach ($volume['lignes'] as $ligne) {
+                echo '<tr><td>' . View::e($ligne['bloc']) . '</td><td>' . View::e($ligne['libelle']) . '</td><td>'
+                    . $ligne['unites'] . '</td><td>' . number_format($ligne['part'], 1, ',', ' ') . ' %</td><td>'
+                    . number_format($ligne['heures'], 0, ',', ' ') . ' h</td><td>'
+                    . View::e(implode(', ', $ligne['etiquettes'])) . '</td></tr>';
+            }
+            echo '</tbody></table>';
+            echo '<h2>Par étiquette</h2>';
+            echo '<table><thead><tr><th>Étiquette</th><th>Part</th><th>Heures</th></tr></thead><tbody>';
+            foreach ($volume['etiquettes'] as $blocEtiquette) {
+                echo '<tr><td>' . View::e($blocEtiquette['libelle']) . '</td><td>'
+                    . number_format($blocEtiquette['part'], 1, ',', ' ') . ' %</td><td>'
+                    . number_format($blocEtiquette['heures'], 0, ',', ' ') . ' h</td></tr>';
+            }
+            echo '</tbody></table>';
+        }
+
+    } else {
+        $propositions = $etiquettes->propositions();
+        echo '<form method="post" class="filters">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="etiquette_auto"><button>Proposer depuis les favoris</button>'
+            . '<span class="muted" style="align-self:center">Le lexique ne crée aucune étiquette : il choisit dans la liste existante.</span></form>';
+        if ($propositions === []) {
+            echo '<p class="muted">Aucune proposition en attente.</p>';
+        } else {
+            echo '<table><thead><tr><th>Fiche</th><th>Compétence</th><th>Étiquette</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
+            foreach ($propositions as $proposition) {
+                echo '<tr><td>' . View::e((string) $proposition['numero_fiche']) . '</td>'
+                    . '<td>' . View::e((string) ($proposition['competence'] ?? $proposition['savoir_faire'])) . '</td>'
+                    . '<td>' . View::e($proposition['etiquette_code']) . '</td>'
+                    . '<td>' . View::e($proposition['methode']) . '</td><td>' . View::e((string) $proposition['score']) . '</td>'
+                    . '<td style="white-space:nowrap"><form method="post" style="display:inline">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
+                    . '<input type="hidden" name="statut" value="acceptee"><button class="small">Accepter</button></form> '
+                    . '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
+                    . '<input type="hidden" name="statut" value="refusee"><button class="small danger">Refuser</button></form></td></tr>';
+            }
+            echo '</tbody></table>';
+        }
     }
 } elseif ($page === 'imports') {
     echo '<h1>Imports</h1>';
