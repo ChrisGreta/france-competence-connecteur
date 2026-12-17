@@ -80,6 +80,8 @@ final class Migrations
         ];
     }
 
+    public static string $derniereErreur = '';
+
     public function appliquer(): array
     {
         $this->journal();
@@ -96,9 +98,10 @@ final class Migrations
                         $this->pdo->exec($sql);
                     } catch (PDOException $e) {
                         $code = (int) ($e->errorInfo[1] ?? 0);
-                        if (in_array($code, [1050, 1060, 1061, 1068, 1091], true)) {
+                        if (in_array($code, [1005, 1050, 1060, 1061, 1062, 1068, 1091, 1215, 1826], true)) {
                             continue;
                         }
+                        self::$derniereErreur = $migration['fichier'] . ' : ' . $e->getMessage();
                         throw $e;
                     }
                 }
@@ -131,6 +134,7 @@ final class Migrations
             }
             return $migrations->appliquer();
         } catch (Throwable $e) {
+            self::$derniereErreur = $e->getMessage();
             return ['appliquees' => [], 'ignore' => true, 'message' => $e->getMessage()];
         }
     }
