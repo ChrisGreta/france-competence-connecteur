@@ -225,8 +225,8 @@ final class Etiquettes
         $stmt->execute([$numero]);
         $cert = $stmt->fetch() ?: ['volume_heures' => null, 'volume_mode' => 'heures'];
         $mode = (string) ($cert['volume_mode'] ?? 'heures');
-        $defaut = $cert['volume_heures'] === null;
-        $heures = $defaut ? 600.0 : (float) $cert['volume_heures'];
+        $simule = $cert['volume_heures'] !== null;
+        $heures = $simule ? (float) $cert['volume_heures'] : 0.0;
 
         $sql = 'SELECT c.id, c.ordre, c.libelle, b.code AS bloc, b.ordre AS bloc_ordre,
                 (SELECT COUNT(*) FROM reac_lien l JOIN reac_savoir_faire sf ON sf.reac_competence_id = l.reac_competence_id '
@@ -302,7 +302,7 @@ final class Etiquettes
         foreach ($parEtiquette as $i => $bloc) {
             $parEtiquette[$i]['heures'] = $bloc['part'] * $heures / 100;
         }
-        return ['mode' => $mode, 'heures' => $heures, 'defaut' => $defaut, 'total' => $total, 'lignes' => $lignes, 'etiquettes' => $parEtiquette];
+        return ['mode' => $mode, 'heures' => $heures, 'simule' => $simule, 'total' => $total, 'lignes' => $lignes, 'etiquettes' => $parEtiquette];
     }
 
     public function enregistrerVolume(string $numero, float $heures, string $mode): string
@@ -335,11 +335,13 @@ final class Etiquettes
         $rapport = [];
         foreach ($this->fichesVolume(500) as $fiche) {
             $volume = $this->volume((string) $fiche['numero_fiche']);
+            if (!$volume['simule']) {
+                continue;
+            }
             $rapport[] = [
                 'numero' => (string) $fiche['numero_fiche'],
                 'mode' => $volume['mode'],
                 'heures' => $volume['heures'],
-                'defaut' => $fiche['volume_heures'] === null,
                 'competences' => count($volume['lignes']),
             ];
         }
