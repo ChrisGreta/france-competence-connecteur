@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.54 — 17/12/2026
+- Etiquettes : modifier le code, le libelle, la famille, la couleur ou l etat actif ne supprime plus
+  les secteurs. La sauvegarde ne touche aux affectations que si le formulaire les porte ; le bloc
+  « Affecter les secteurs » signale sa presence par un champ cache, donc decocher toutes les cases
+  continue de vider la liste.
+
 ## 7.53 — 17/12/2026
 - Correction de l erreur 500 : la balise table de l historique des runs se retrouvait hors de la
   chaine PHP sur la page Imports, ce qui provoquait une erreur de syntaxe. Aucun changement de
