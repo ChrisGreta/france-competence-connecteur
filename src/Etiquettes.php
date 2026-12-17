@@ -331,8 +331,8 @@ final class Etiquettes
         $favori->execute([$numero]);
         $estFavori = (int) $favori->fetchColumn() > 0;
 
-        $reac = $this->pdo->prepare('SELECT COUNT(*) FROM reac_document WHERE numero_fiche = ?');
-        $reac->execute([$numero]);
+        $reac = $this->pdo->prepare('SELECT COUNT(*) FROM reac_document WHERE numero_fiche = ? OR code_titre = ?');
+        $reac->execute([$numero, $numero]);
         $nbReac = (int) $reac->fetchColumn();
 
         $competences = $this->pdo->prepare('SELECT COUNT(*) FROM rncp_competence WHERE numero_fiche = ?');
