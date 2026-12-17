@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 7.36 — 17/12/2026
+- Mobile : sous 860 px, l en-tete n affiche plus les rubriques a plat. Un bouton « Menu » ouvre
+  un volet lateral gauche qui liste le Tableau de bord, puis « Gestion France Competences »
+  (Certifications, Favoris, Liens REAC, Etiquettes) et « Administration » (Imports, Mise a jour,
+  Journal, Mail, Diagnostic), avec la deconnexion en bas.
+- Volet en CSS pur, sans JavaScript : la politique de securite interdit les scripts inline.
+  Il se ferme par la croix, en touchant le fond assombri, ou par navigation.
+- La page active reste surlignee dans le volet, et l en-tete conserve sa version large au-dela
+  de 860 px.
+
 ## 7.35 — 17/12/2026
 - Diagnostic : bloc « Suivi des tâches » en tête de page. Il affiche la version installée,
   la branche et le commit lus dans .git, la date de la dernière mise à jour, l heure du
