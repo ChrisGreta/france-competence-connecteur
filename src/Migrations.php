@@ -18,8 +18,14 @@ final class Migrations
             . "sha256 CHAR(64) NOT NULL,"
             . "applique_le DATETIME NOT NULL,"
             . "duree_ms INT NOT NULL DEFAULT 0,"
-            . "statut VARCHAR(20) NOT NULL DEFAULT 'ok'"
+            . "statut VARCHAR(20) NOT NULL DEFAULT 'ok',"
+            . "message TEXT NULL"
             . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        try {
+            $this->pdo->exec('ALTER TABLE schema_migration ADD COLUMN IF NOT EXISTS message TEXT NULL');
+        } catch (Throwable $e) {
+            // colonne deja presente ou version de MySQL sans IF NOT EXISTS
+        }
     }
 
     /** @return array<int, string> version => date d application */
@@ -102,6 +108,16 @@ final class Migrations
                             continue;
                         }
                         self::$derniereErreur = $migration['fichier'] . ' : ' . $e->getMessage();
+                        $trace = $this->pdo->prepare('INSERT INTO schema_migration (version, fichier, sha256, applique_le, duree_ms, statut, message) '
+                            . 'VALUES (?,?,?,NOW(),?,?,?) ON DUPLICATE KEY UPDATE applique_le=NOW(), statut=VALUES(statut), message=VALUES(message)');
+                        $trace->execute([
+                            $migration['version'],
+                            $migration['fichier'],
+                            $migration['sha'],
+                            (int) round((microtime(true) - $debut) * 1000),
+                            'echec',
+                            substr($e->getMessage(), 0, 1000),
+                        ]);
                         throw $e;
                     }
                 }
@@ -154,5 +170,20 @@ final class Migrations
             }
         }
         return $out;
+    }
+    /** Retire une version du journal pour la rejouer au prochain passage. */
+    public function reinitialiser(int $version): bool
+    {
+        $this->journal();
+        $stmt = $this->pdo->prepare('DELETE FROM schema_migration WHERE version = ?');
+        $stmt->execute([$version]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** @return array<int, array{version:int, fichier:string, statut:string, message:?string, applique_le:string}> */
+    public function journalLignes(): array
+    {
+        $this->journal();
+        return $this->pdo->query('SELECT version, fichier, statut, message, applique_le FROM schema_migration ORDER BY version')->fetchAll();
     }
 }
