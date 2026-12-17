@@ -876,16 +876,24 @@ if ($page === 'dashboard') {
 
 } elseif ($page === 'etiquettes') {
     $schemaEtiquettes = true;
+    $messageSchema = '';
     try {
         $etiquettes->secteurs();
     } catch (Throwable $erreurSchema) {
         $schemaEtiquettes = false;
+        $messageSchema = $erreurSchema->getMessage();
     }
     if (!$schemaEtiquettes) {
         echo '<h1>Étiquettes et secteurs</h1>';
-        echo '<div class="err">Le schéma des étiquettes n est pas installé sur cette base : les tables '
-            . 'ref_secteur, ref_etiquette_secteur et ref_lexique manquent. Les migrations s appliquent '
-            . 'automatiquement a chaque page ; si elles echouent, le motif est affiche ci-dessous.</div>';
+        echo '<div class="err">La page Étiquettes ne peut pas s ouvrir. Erreur renvoyée par la base : '
+            . '<strong>' . View::e($messageSchema !== '' ? $messageSchema : 'inconnue') . '</strong></div>';
+        try {
+            $tablesRef = Db::pdo($config['db'])->query("SHOW TABLES LIKE 'ref\\_%'")->fetchAll(PDO::FETCH_COLUMN);
+            echo '<p class="muted">Tables ref_ présentes : '
+                . ($tablesRef === [] ? 'aucune' : View::e(implode(', ', $tablesRef))) . '</p>';
+        } catch (Throwable $e) {
+            echo '<p class="muted">Liste des tables illisible : ' . View::e($e->getMessage()) . '</p>';
+        }
         try {
             $migrationsGarde = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
             $enAttenteGarde = $migrationsGarde->enAttente();
