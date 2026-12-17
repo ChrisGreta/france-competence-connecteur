@@ -44,7 +44,13 @@ $positionals = array_values(array_filter($argvCopy, static fn (string $a): bool 
 
 try {
     Migrations::auto($config);
+    $rapportEntretien = Entretien::auto($config);
     switch ($command) {
+        case 'entretien':
+            foreach ($rapportEntretien as $ligneEntretien) {
+                out($ligneEntretien);
+            }
+            break;
         case 'install':
             $installer = new Installer($config);
             $result = $installer->install(isset($options['force']));
@@ -311,6 +317,7 @@ try {
             out('Commandes disponibles :');
             out('  install [--force]                     cree la base et les objets manquants');
             out('  check                                 etat de la base');
+            out('  entretien                             purge archives et journaux (3 archives, 30 jours)');
             out('  rncp:fetch                            telecharge le dernier export CSV officiel');
             out('  rncp:import --file=... [--url=] [--date=]');
             out('  rncp:fetch-xml                        telecharge l export XML du jour');
