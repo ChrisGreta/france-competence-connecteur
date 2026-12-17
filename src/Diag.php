@@ -132,6 +132,15 @@ final class Diag
             }
             $base[] = ['libelle' => 'Schema 006 (xml_hash)', 'valeur' => $schema ? 'applique' : 'manquant : ouvrir install.php une fois',
                 'etat' => $schema ? 'ok' : 'ko'];
+            $statutLien = false;
+            try {
+                $stmt = $pdo->query("SHOW COLUMNS FROM reac_lien LIKE 'statut'");
+                $statutLien = $stmt !== false && $stmt->fetch() !== false;
+            } catch (Throwable) {
+                $statutLien = false;
+            }
+            $base[] = ['libelle' => 'Schema 007 (statut des liens)', 'valeur' => $statutLien ? 'applique' : 'manquant : ouvrir install.php une fois',
+                'etat' => $statutLien ? 'ok' : 'ko'];
             $compte = (int) $pdo->query('SELECT COUNT(*) FROM rncp_certification')->fetchColumn();
             $base[] = ['libelle' => 'Certifications en base', 'valeur' => number_format($compte, 0, ',', ' ')];
             try {
