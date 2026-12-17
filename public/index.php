@@ -105,6 +105,7 @@ if (isset($_GET['dl'])) {
 }
 
 try {
+    Migrations::auto($config);
     $repository = new Repository(Db::pdo($config['db']));
     $operatorId = $repository->ensureOperator(
         (string) ($config['security']['operator_name'] ?? 'Administrateur'),
@@ -225,6 +226,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $_SESSION['flash'] = ['type' => 'err', 'text' => 'Téléchargement REAC impossible : ' . $e->getMessage() . ' — importer le PDF à la main.'];
             }
             header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
+        if ($action === 'migration_appliquer') {
+            try {
+                $migrations = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
+                $resultatMigration = $migrations->appliquer();
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => $resultatMigration['appliquees'] === []
+                    ? 'Aucune migration en attente.'
+                    : 'Migration appliquée : ' . implode(', ', $resultatMigration['appliquees']) . '.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Migration impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=maj');
             exit;
         }
         if ($action === 'maj_preparer') {
@@ -520,7 +534,8 @@ if ($page === 'dashboard') {
             $nbSavoirs += count($competence['savoirs']);
             $nbCriteres += count($competence['criteres']);
         }
-        $document = $fiche['reac_documents'][0] ?? null;
+        $etatReac = $fiche['reac_etat'] ?? null;
+        $document = $etatReac['document'] ?? ($fiche['reac_documents'][0] ?? null);
 
         echo '<p><a href="?p=certifications">&larr; Liste</a></p>';
         echo '<div class="titre-ligne"><div class="titre-texte">';
@@ -542,7 +557,9 @@ if ($page === 'dashboard') {
                 . $nbCriteres . ' critères, ' . $nbSf . ' savoir-faire, ' . $nbSavoirs . ' savoirs, '
                 . count($fiche['competences']) . ' compétences'
                 . ' · tmp/' . View::e((string) $document['fichier'])
-                . ' · ' . View::e(substr((string) $document['file_sha256'], 0, 12)) . '…</span>';
+                . ' · ' . View::e(substr((string) $document['file_sha256'], 0, 12)
+                . ' · ' . ($etatReac !== null && $etatReac['fichier'] ? 'fichier present' : 'fichier absent de tmp/')
+                . ' · ' . ($etatReac !== null && $etatReac['donnees'] ? 'donnees completes' : 'donnees incompletes')) . '…</span>';
             echo '<button type="button" class="ghost small" data-reac-open="' . View::e($numero) . '">Aperçu</button>';
         }
         echo '</div>';
@@ -989,7 +1006,12 @@ if ($page === 'dashboard') {
                  'aide' => $preparation['favori'] ? 'La fiche figure dans vos favoris.' : 'Ajoutez l étoile depuis la fiche pour entrer dans le périmètre.',
                  'lien' => 'index.php?p=fiche&amp;n=' . urlencode($numeroVolume), 'libelle' => 'Ouvrir la fiche'],
                 ['n' => '1', 'titre' => 'REAC importé', 'fait' => $preparation['reac'] > 0,
-                 'aide' => $preparation['reac'] > 0 ? 'Le référentiel est chargé.' : 'Déposez le PDF ou le texte du REAC depuis la fiche.',
+                 'aide' => !$preparation['reac_fichier']
+                    ? 'Fichier absent de tmp/' . $numeroVolume . '/reac.pdf : deposez le PDF ou le texte depuis la fiche.'
+                    : (!$preparation['reac_donnees']
+                        ? 'Fichier present, mais les competences, criteres ou savoir-faire ne sont pas tous charges en base.'
+                        : 'Fichier present et donnees completes en base : ' . $preparation['reac_competences'] . ' competences, '
+                            . $preparation['competences'] . ' compétences du referentiel.'),
                  'lien' => 'index.php?p=fiche&amp;n=' . urlencode($numeroVolume), 'libelle' => 'Importer le REAC'],
                 ['n' => '2', 'titre' => 'Compétences liées', 'fait' => $preparation['competences'] > 0 && $preparation['nonvalides'] === 0,
                  'aide' => $preparation['competences'] === 0
@@ -1162,6 +1184,31 @@ if ($page === 'dashboard') {
     echo '<h2>Version en cours : ' . View::e($updaterMaj->versionInstallee()) . '</h2>';
     $dateVersion = $updaterMaj->dateVersion();
     echo '<p class="muted">version.txt' . ($dateVersion !== null ? ' écrit le ' . View::e(date('Y-m-d H:i', $dateVersion)) : ' sans date') . '. L archive est téléchargée, son empreinte SHA-256 vérifiée, puis présentée avant toute écriture.</p>';
+    $schemaMaj = null;
+    try {
+        $migrationsMaj = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
+        $schemaMaj = $migrationsMaj->etat();
+    } catch (Throwable $e) {
+        echo '<div class="err">Etat du schéma illisible : ' . View::e($e->getMessage()) . '</div>';
+    }
+    if (is_array($schemaMaj)) {
+        echo '<h2>Schéma de la base</h2>';
+        echo '<p class="muted">Dernière migration appliquée : version ' . (int) $schemaMaj['derniere']
+            . ' sur ' . count($schemaMaj['fichiers']) . ' script(s). Chaque script est appliqué une seule fois, '
+            . 'dans l ordre de son numéro, et son passage est enregistré dans schema_migration.</p>';
+        if ($schemaMaj['en_attente'] === []) {
+            echo '<p class="muted">Aucune migration en attente.</p>';
+        } else {
+            echo '<table><thead><tr><th>Script</th><th>État</th></tr></thead><tbody>';
+            foreach ($schemaMaj['en_attente'] as $migrationMaj) {
+                echo '<tr><td>' . View::e($migrationMaj['fichier']) . '</td><td><span class="tag warn">en attente</span></td></tr>';
+            }
+            echo '</tbody></table>';
+            echo '<form method="post" class="filters">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="migration_appliquer">'
+                . '<button>Appliquer les migrations en attente</button></form>';
+        }
+    }
     $journalInstalle = $updaterMaj->journalInstalle(8000);
     if ($journalInstalle === '') {
         echo '<p class="muted">CHANGELOG.md absent à la racine du projet.</p>';
