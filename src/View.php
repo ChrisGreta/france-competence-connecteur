@@ -241,4 +241,33 @@ final class View
     {
         return '<input type="hidden" name="csrf" value="' . self::e($token) . '">';
     }
+
+    /**
+     * Couleur d alerte sur une date de fin d enregistrement :
+     * 1 mois rouge, 3 mois orange, 6 mois jaune.
+     */
+    public static function couleurFin(string $date): string
+    {
+        if ($date === '' || $date === '0000-00-00') {
+            return '';
+        }
+        $fin = strtotime($date);
+        if ($fin === false) {
+            return '';
+        }
+        $jours = (int) floor(($fin - strtotime(date('Y-m-d'))) / 86400);
+        if ($jours < 0) {
+            return 'color:#6b7280';
+        }
+        if ($jours <= 30) {
+            return 'color:#b00020;font-weight:600';
+        }
+        if ($jours <= 91) {
+            return 'color:#c2410c;font-weight:600';
+        }
+        if ($jours <= 182) {
+            return 'color:#8a6d00;font-weight:600';
+        }
+        return '';
+    }
 }

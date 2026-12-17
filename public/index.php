@@ -492,6 +492,8 @@ if ($page === 'dashboard') {
         'certificateur' => trim((string) ($_GET['certificateur'] ?? '')),
         'reac' => trim((string) ($_GET['reac'] ?? '')),
         'inactives' => isset($_GET['inactives']),
+        'echues' => trim((string) ($_GET['echues'] ?? 'exclure')),
+        'jours' => (int) ($_GET['jours'] ?? 365),
     ];
     $pageNum = max(1, (int) ($_GET['page'] ?? 1));
     $parPage = (int) ($_GET['par'] ?? 25);
@@ -523,7 +525,13 @@ if ($page === 'dashboard') {
     foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
         echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
     }
-    echo '</select><button type="submit">Filtrer</button>';
+    echo '</select><select name="echues">';
+    foreach (['exclure' => 'Échues : exclues', 'inclure' => 'Échues : incluses', 'seules' => 'Échues : seulement'] as $valeurEchue => $libelleEchue) {
+        $selected = $filters['echues'] === $valeurEchue ? ' selected' : '';
+        echo '<option value="' . $valeurEchue . '"' . $selected . '>' . $libelleEchue . '</option>';
+    }
+    echo '</select><input name="jours" type="number" min="0" step="30" value="' . (int) $filters['jours'] . '" style="width:6rem" title="Nombre de jours après la fin d enregistrement">';
+    echo '<button type="submit">Filtrer</button>';
     echo '<select name="par" onchange="this.form.submit()">';
     foreach ([25, 50, 100, 500] as $taillePage) {
         echo '<option value="' . $taillePage . '"' . ($perPage === $taillePage ? ' selected' : '') . '>' . $taillePage . ' par page</option>';
@@ -553,12 +561,13 @@ if ($page === 'dashboard') {
             . '<td><span class="tag ' . ($row['actif'] === 'ACTIVE' ? 'ok' : 'ko') . '">' . View::e((string) $row['actif']) . '</span></td>'
             . '<td>' . (int) $row['nb_competences'] . '</td>'
             . '<td>' . (!empty($row['reac']) ? '<span class="tag ok">oui</span>' : '<span class="tag">non</span>') . '</td>'
-            . '<td class="muted">' . View::e((string) $row['date_fin_enregistrement']) . '</td></tr>';
+            . '<td class="muted" style="' . View::couleurFin((string) ($row['date_fin_enregistrement'] ?? '')) . '">'
+            . View::e((string) $row['date_fin_enregistrement']) . '</td></tr>';
     }
     echo '</tbody></table>';
     $derniere = max(1, (int) ceil($total / $perPage));
     if ($derniere > 1) {
-        $base = ['p' => 'certifications', 'q' => $filters['q'], 'code' => $filters['code'], 'niveau' => $filters['niveau'], 'etat' => $filters['etat'], 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'par' => $perPage];
+        $base = ['p' => 'certifications', 'q' => $filters['q'], 'code' => $filters['code'], 'niveau' => $filters['niveau'], 'etat' => $filters['etat'], 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'echues' => $filters['echues'], 'jours' => $filters['jours'], 'par' => $perPage];
         $lienPage = static function (int $n) use ($base): string {
             return '?' . http_build_query($base + ['page' => $n]);
         };

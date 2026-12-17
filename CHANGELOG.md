@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.63 — 17/12/2026
+- Liste des certifications : filtre des échéances avec trois modes (exclure, inclure, seulement) et un
+  paramètre de jours, 365 par défaut. Les certifications dont l enregistrement est terminé depuis plus
+  de N jours sont donc masquées par défaut.
+- Code couleur sur la date de fin : rouge à un mois, orange à trois mois, jaune à six mois, gris si
+  l enregistrement est déjà terminé.
+- Correction : le comptage total ignorait les filtres REAC et certificateur, donc la pagination
+  annonçait un nombre de pages faux. Les deux requêtes partagent désormais les mêmes critères.
+
 ## 7.62 — 17/12/2026
 - Ordre revu dans la modale : la recherche de PDF classiques est l action principale, la requete Google
   passe en repli juste sous la liste, avec le texte Aucun de ces liens ne convient ? La requete reste

@@ -28,6 +28,15 @@ final class Repository
         if (!($filters['inactives'] ?? false)) {
             $where[] = 'disparue = 0';
         }
+        $joursEchus = max(0, (int) ($filters['jours'] ?? 365));
+        $modeEchues = (string) ($filters['echues'] ?? 'exclure');
+        if ($modeEchues === 'exclure') {
+            $where[] = "(c.date_fin_enregistrement IS NULL OR c.date_fin_enregistrement = '0000-00-00'"
+                . " OR DATE(c.date_fin_enregistrement) >= DATE_SUB(CURDATE(), INTERVAL " . $joursEchus . " DAY))";
+        } elseif ($modeEchues === 'seules') {
+            $where[] = "(c.date_fin_enregistrement IS NOT NULL AND c.date_fin_enregistrement <> '0000-00-00'"
+                . " AND DATE(c.date_fin_enregistrement) < DATE_SUB(CURDATE(), INTERVAL " . $joursEchus . " DAY))";
+        }
         if (($filters['certificateur'] ?? '') !== '') {
             $where[] = 'EXISTS (SELECT 1 FROM rncp_certification_certificateur cc WHERE cc.numero_fiche = c.numero_fiche AND cc.siret = ?)';
             $params[] = (string) $filters['certificateur'];
@@ -73,9 +82,23 @@ final class Repository
         if (!($filters['inactives'] ?? false)) {
             $where[] = 'disparue = 0';
         }
+        $joursEchus = max(0, (int) ($filters['jours'] ?? 365));
+        $modeEchues = (string) ($filters['echues'] ?? 'exclure');
+        if ($modeEchues === 'exclure') {
+            $where[] = "(c.date_fin_enregistrement IS NULL OR c.date_fin_enregistrement = '0000-00-00'"
+                . " OR DATE(c.date_fin_enregistrement) >= DATE_SUB(CURDATE(), INTERVAL " . $joursEchus . " DAY))";
+        } elseif ($modeEchues === 'seules') {
+            $where[] = "(c.date_fin_enregistrement IS NOT NULL AND c.date_fin_enregistrement <> '0000-00-00'"
+                . " AND DATE(c.date_fin_enregistrement) < DATE_SUB(CURDATE(), INTERVAL " . $joursEchus . " DAY))";
+        }
         if (($filters['certificateur'] ?? '') !== '') {
             $where[] = 'EXISTS (SELECT 1 FROM rncp_certification_certificateur cc WHERE cc.numero_fiche = c.numero_fiche AND cc.siret = ?)';
             $params[] = (string) $filters['certificateur'];
+        }
+        if (($filters['reac'] ?? '') === 'oui') {
+            $where[] = 'EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel"))';
+        } elseif (($filters['reac'] ?? '') === 'non') {
+            $where[] = 'NOT EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel"))';
         }
         $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM rncp_certification c WHERE ' . implode(' AND ', $where));
         $stmt->execute($params);
