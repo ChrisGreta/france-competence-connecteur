@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.39 — 17/12/2026
+- Etiquettes : les actions du CRUD (creation, modification, desactivation, suppression) et la
+  gestion des secteurs sont reellement enregistrees cote serveur ; elles avaient ete perdues a
+  la publication precedente, ce qui laissait les formulaires sans effet.
+- Simulation de repartition : bouton ouvert uniquement si la fiche est en favori, si le REAC est
+  importe, si les competences sont chargees et si tous les liens REAC sont valides. Sinon le
+  blocage est explique en clair et le serveur refuse la demande.
+
 ## 7.38 — 17/12/2026
 - Etiquettes : si les tables 008 et 009 ne sont pas encore installees, la page affiche desormais un
   message explicite avec le lien vers install.php, au lieu de rester vide.
