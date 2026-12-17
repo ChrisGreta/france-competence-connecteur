@@ -721,7 +721,9 @@ if ($page === 'dashboard') {
                     echo '<td class="c-at" rowspan="' . $lignesBloc . '">'
                         . '<input type="checkbox" class="at-bascule" id="at-' . $rangBloc . '" aria-hidden="true">'
                         . '<label class="at-volet" for="at-' . $rangBloc . '" title="Afficher l activité type">' . $rangBloc . '</label></td>';
-                    echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '"><strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
+                    echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '">'
+                        . '<label class="at-fermer" for="at-' . $rangBloc . '" title="Refermer">Fermer ×</label>'
+                        . '<strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
                     if (!empty($bloc['duree_epreuve_min'])) {
                         echo ' <span class="tag">' . (int) $bloc['duree_epreuve_min'] . ' min</span>';
                     }
