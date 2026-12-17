@@ -107,6 +107,20 @@ final class View
             . '.titre-texte{min-width:0}'
             . '.titre-ligne h1{margin:0 0 .15rem}'
             . '.titre-ligne .card{margin:0;padding:.35rem .6rem;align-self:center}'
+            . 'header{gap:.55rem}'
+            . 'header a.avec-icone,header summary.avec-icone{display:flex;align-items:center;gap:.4rem}'
+            . 'header svg{width:15px;height:15px;flex:0 0 15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+            . 'nav.menu-groupe{position:relative}'
+            . 'nav.menu-groupe>details>summary{list-style:none;cursor:pointer;padding:.35rem .55rem;border-radius:5px;color:#cfe0f0;font-size:14px}'
+            . 'nav.menu-groupe>details>summary::-webkit-details-marker{display:none}'
+            . 'nav.menu-groupe>details>summary:hover,nav.menu-groupe>details[open]>summary,nav.menu-groupe.actif>details>summary{background:rgba(255,255,255,.12);color:#fff}'
+            . 'nav.menu-groupe.actif>details>summary{box-shadow:inset 0 -2px 0 #7fb2e0}'
+            . 'nav.menu-groupe .sous-menu{position:absolute;top:calc(100% + .45rem);left:0;background:#fff;border:1px solid #c7d3e0;border-radius:7px;box-shadow:0 10px 28px rgba(20,48,74,.22);min-width:250px;padding:.3rem;z-index:30}'
+            . 'nav.menu-groupe .sous-menu a{display:flex;align-items:center;gap:.55rem;padding:.45rem .6rem;border-radius:5px;color:#1b2430;font-size:14px;text-decoration:none}'
+            . 'nav.menu-groupe .sous-menu a:hover,nav.menu-groupe .sous-menu a.on{background:#eef3f8;color:#14304a;font-weight:600}'
+            . 'nav.menu-groupe .sous-menu svg{color:#5b6b7c}'
+            . 'nav.menu-groupe .sous-menu a.on svg,nav.menu-groupe .sous-menu a:hover svg{color:#14304a}'
+            . 'header a.deconnexion{margin-left:auto;display:flex;align-items:center;gap:.4rem}'
             . '</style></head><body>';
 
         if ($authenticated) {
@@ -122,12 +136,42 @@ final class View
                 'diag' => 'Diagnostic',
                 'favoris' => 'Favoris',
             ];
+            $icones = [
+                'dashboard' => '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+                'certifications' => '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 13h6M9 17h6"/>',
+                'favoris' => '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+                'liens' => '<path d="M9.5 14.5l5-5"/><path d="M8 12l-1.6 1.6a3.9 3.9 0 105.5 5.5L13.5 17"/><path d="M16 12l1.6-1.6a3.9 3.9 0 10-5.5-5.5L10.5 7"/>',
+                'etiquettes' => '<path d="M3 12.5V4h8.5L21 13.5 13.5 21z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+                'imports' => '<path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v3h16v-3"/>',
+                'maj' => '<path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 4v5h-5"/>',
+                'journal' => '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+                'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+                'diag' => '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+                'logout' => '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
+            ];
+            $groupes = [
+                ['cle' => 'gestion', 'libelle' => 'Gestion France Compétences', 'icone' => 'certifications',
+                    'pages' => ['certifications', 'favoris', 'liens', 'etiquettes']],
+                ['cle' => 'admin', 'libelle' => 'Administration', 'icone' => 'maj',
+                    'pages' => ['imports', 'maj', 'journal', 'mail', 'diag']],
+            ];
             echo '<header><span class="brand">Base tampon RNCP</span>';
-            foreach ($pages as $key => $label) {
-                $class = $page === $key ? ' class="on"' : '';
-                echo '<a href="?p=' . self::e($key) . '"' . $class . '>' . self::e($label) . '</a>';
+            echo '<nav><a class="avec-icone' . ($page === 'dashboard' ? ' on' : '') . '" href="?p=dashboard">'
+                . '<svg viewBox="0 0 24 24" aria-hidden="true">' . $icones['dashboard'] . '</svg>Tableau de bord</a></nav>';
+            foreach ($groupes as $groupe) {
+                $actifGroupe = in_array($page, $groupe['pages'], true);
+                echo '<nav class="menu-groupe' . ($actifGroupe ? ' actif' : '') . '"><details' . ($actifGroupe ? ' open' : '') . '>'
+                    . '<summary class="avec-icone"><svg viewBox="0 0 24 24" aria-hidden="true">' . $icones[$groupe['icone']] . '</svg>'
+                    . View::e($groupe['libelle']) . '</summary><div class="sous-menu">';
+                foreach ($groupe['pages'] as $cle) {
+                    $label = $pages[$cle] ?? $cle;
+                    $icone = $icones[$cle] ?? $icones['liens'];
+                    echo '<a href="?p=' . View::e($cle) . '"' . ($page === $cle ? ' class="on"' : '') . '>'
+                        . '<svg viewBox="0 0 24 24" aria-hidden="true">' . $icone . '</svg>' . View::e($label) . '</a>';
+                }
+                echo '</div></details></nav>';
             }
-            echo '<a href="?logout=1" style="margin-left:auto">Déconnexion</a></header>';
+            echo '<a class="deconnexion" href="?logout=1"><svg viewBox="0 0 24 24" aria-hidden="true">' . $icones['logout'] . '</svg>Déconnexion</a></header>';
         }
         echo '<main>';
     }
