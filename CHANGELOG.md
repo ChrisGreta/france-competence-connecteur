@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.41 — 17/12/2026
+- REAC : la presence d un document est desormais reconnue sur le numero de fiche ou sur le code
+  titre. Un REAC deja importe ne peut plus etre declare absent sur les ecrans de fiche et de
+  volumes, ce qui debloque la simulation.
+
 ## 7.40 — 17/12/2026
 - Volumes : le bloc devient une vue processus en cinq etapes numerotees, avec etat fait, etape
   courante et etapes verrouillees. 0 fiche en favori (bouton d ajout), 1 REAC importe, 2 liens
