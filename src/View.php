@@ -108,6 +108,8 @@ final class View
             . 'table.at-cp td.c-at .at-volet{display:block;cursor:pointer;color:#20602c;font-weight:700;padding:.35rem 0;border-radius:3px}'
             . 'table.at-cp tr:has(.at-bascule:checked) td.c-at .at-volet{background:#cdf3c7}'
             . 'table.at-cp td.c-at .at-volet::after{content:" \25B8";font-size:10px;color:#5b6b7c}'
+            . 'table.at-cp td.c-at-lib .at-fermer{display:none}'
+            . 'table.at-cp tr:has(.at-bascule:checked) td.c-at-lib .at-fermer{display:inline-block;float:right;margin:0 0 .2rem .5rem;padding:.1rem .35rem;border:1px solid #9aa7b4;border-radius:3px;font-size:11px;color:#5b6b7c;cursor:pointer;background:#fff}'
             . 'table.at-cp tr:has(.at-bascule:checked) td.c-at .at-volet::after{content:" \25BE"}'
             . '}'
             . 'table.at-cp details.detail-cp{margin-top:.35rem}'
