@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.45 — 17/12/2026
+- Mobile : sur la fiche, la colonne Activites types se replie en un onglet vertical AT n ; un appui
+  deplie le libelle complet a l horizontale. Les colonnes de numerotation passent a 22 px,
+  ce qui rend toute la largeur aux competences professionnelles.
+
 ## 7.44 — 17/12/2026
 - En-tete : pastille de version lue dans version.txt, placee a droite du nom de l application sur
   fond bleu, visible aussi sur mobile.
