@@ -39,4 +39,9 @@ return [
         'schema' => __DIR__ . '/schema',
         'tmp' => __DIR__ . '/tmp',
     ],
+    // Entretien du stockage : applique a chaque passage du cron.
+    'entretien' => [
+        'archives' => 3,   // archives d import conservees par famille
+        'jours' => 30,     // duree de conservation des journaux et de l audit
+    ],
 ];
