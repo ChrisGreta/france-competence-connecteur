@@ -1,1 +1,415 @@
-PD9waHAKZGVjbGFyZShzdHJpY3RfdHlwZXM9MSk7CgovKioKICogQ29tcGxlbWVudCBYTUwgZGUgbCBleHBvcnQgUk5DUCA6IGNoYW1wcyBhYnNlbnRzIGR1IENTVi4KICogTCBYTUwgbmUgY3JlZSBqYW1haXMgZGUgZmljaGUgOiBpbCBjb21wbGV0ZSBjZWxsZXMgZGVqYSBjaGFyZ2VlcyBwYXIgbGUgQ1NWLgogKiBMZWN0dXJlIGVuIGZsdXggKFhNTFJlYWRlciksIHVuZSBmaWNoZSBhIGxhIGZvaXMuCiAqLwpmaW5hbCBjbGFzcyBSbmNwWG1sSW1wb3J0ZXIKewogICAgLyoqIFZlcnNpb24gZHUgbW90ZXVyIFhNTCwgcmFwcGVsZWUgZGFucyBsZXMgbWVzc2FnZXMgZCBlcnJldXIuICovCiAgICBwdWJsaWMgY29uc3QgVkVSU0lPTiA9ICc3LjY3JzsKCiAgICBwdWJsaWMgZnVuY3Rpb24gX19jb25zdHJ1Y3QocHJpdmF0ZSBQRE8gJHBkbywgcHJpdmF0ZSBhcnJheSAkY29uZmlnKSB7fQoKICAgIC8qKiBDb21wbGVtZW50IGNvbXBsZXQsIGVuIHVuZSBwYXNzZS4gKi8KICAgIHB1YmxpYyBmdW5jdGlvbiBpbXBvcnRaaXAoc3RyaW5nICR6aXBQYXRoLCBzdHJpbmcgJHNvdXJjZVVybCwgP3N0cmluZyAkc291cmNlRGF0ZSk6IGFycmF5CiAgICB7CiAgICAgICAgcmV0dXJuICR0aGlzLT5pbXBvcnRDaHVuaygkemlwUGF0aCwgJHNvdXJjZVVybCwgJHNvdXJjZURhdGUsIDAsIDApOwogICAgfQoKICAgIC8qKgogICAgICogQ29tcGxlbWVudCBwYXIgdHJhbmNoZXMuICRkZWJ1dCBpZ25vcmUgbGVzIE4gcHJlbWllcmVzIGZpY2hlcyBkZWphIHRyYWl0ZWVzLAogICAgICogJGxpbWl0ZSBib3JuZSBsZSB0cmF2YWlsIGQgdW5lIGV4ZWN1dGlvbiAoY3JvbikuIExlIGNvdXBsZSByZW5kIGwgaW1wb3J0CiAgICAgKiByZXByZW5hYmxlIHNhbnMgcmVsaXJlIGxlcyBmaWNoZXMgZGVqYSBlY3JpdGVzIGVuIGJhc2UuCiAgICAgKi8KICAgIHB1YmxpYyBmdW5jdGlvbiBpbXBvcnRDaHVuayhzdHJpbmcgJHppcFBhdGgsIHN0cmluZyAkc291cmNlVXJsLCA/c3RyaW5nICRzb3VyY2VEYXRlLCBpbnQgJGRlYnV0ID0gMCwgaW50ICRsaW1pdGUgPSAwKTogYXJyYXkKICAgIHsKICAgICAgICAkZmljaGllcnMgPSAkdGhpcy0+ZXh0cmFpcmUoJHppcFBhdGgsICRzb3VyY2VEYXRlKTsKICAgICAgICBpZiAoJGZpY2hpZXJzID09PSBbXSkgewogICAgICAgICAgICB0aHJvdyBuZXcgUnVudGltZUV4Y2VwdGlvbignQXVjdW4gZmljaGllciBYTUwgZGFucyBsIGFyY2hpdmUuJyk7CiAgICAgICAgfQogICAgICAgICR0aGlzLT52ZXJpZmllckNvbG9ubmVzKCk7CiAgICAgICAgJHJ1bklkID0gJHRoaXMtPnN0YXJ0UnVuKCRzb3VyY2VVcmwsICRzb3VyY2VEYXRlLCBoYXNoX2ZpbGUoJ3NoYTI1NicsICR6aXBQYXRoKSA/OiAnJyk7CiAgICAgICAgJGNvdW50cyA9IFsnZmljaGVzJyA9PiAwLCAnYmxvY3MnID0+IDAsICdpZ25vcmVlcycgPT4gMCwgJ2luY2hhbmdlZXMnID0+IDBdOwogICAgICAgIHRyeSB7CiAgICAgICAgICAgICRyZXN1bHRhdCA9ICR0aGlzLT5pbXBvcnRGaWxlKCRmaWNoaWVyc1swXSwgZmFsc2UsICRkZWJ1dCwgJGxpbWl0ZSk7CiAgICAgICAgICAgICRjb3VudHNbJ2ZpY2hlcyddID0gJHJlc3VsdGF0WydmaWNoZXMnXTsKICAgICAgICAgICAgJGNvdW50c1snYmxvY3MnXSA9ICRyZXN1bHRhdFsnYmxvY3MnXTsKICAgICAgICAgICAgJGNvdW50c1snaWdub3JlZXMnXSA9ICRyZXN1bHRhdFsnaWdub3JlZXMnXTsKICAgICAgICAgICAgJGNvdW50c1snaW5jaGFuZ2VlcyddID0gJHJlc3VsdGF0WydpbmNoYW5nZWVzJ107CiAgICAgICAgICAgICR0aGlzLT5maW5pc2hSdW4oJHJ1bklkLCAnb2snLCAkY291bnRzLCBudWxsKTsKICAgICAgICAgICAgcmV0dXJuIFsncnVuX2lkJyA9PiAkcnVuSWRdICsgJGNvdW50cyArIFsKICAgICAgICAgICAgICAgICdwb3NpdGlvbicgPT4gJHJlc3VsdGF0Wydwb3NpdGlvbiddLAogICAgICAgICAgICAgICAgJ3Rlcm1pbmUnID0+ICRyZXN1bHRhdFsndGVybWluZSddLAogICAgICAgICAgICAgICAgJ3RvdGFsJyA9PiAkcmVzdWx0YXRbJ3RvdGFsJ10sCiAgICAgICAgICAgIF07CiAgICAgICAgfSBjYXRjaCAoVGhyb3dhYmxlICRlKSB7CiAgICAgICAgICAgICR0aGlzLT5maW5pc2hSdW4oJHJ1bklkLCAnZXJyZXVyJywgJGNvdW50cywgJGUtPmdldE1lc3NhZ2UoKSk7CiAgICAgICAgICAgIHRocm93ICRlOwogICAgICAgIH0KICAgIH0KCiAgICAvKiogTGVzIGNvbG9ubmVzIGQgZW1wcmVpbnRlIHZpZW5uZW50IGR1IHNjaGVtYSAwMDYgOiBtZXNzYWdlIGNsYWlyIHNpIGluc3RhbGwucGhwIG4gYSBwYXMgdG91cm5lLiAqLwogICAgcHJpdmF0ZSBmdW5jdGlvbiB2ZXJpZmllckNvbG9ubmVzKCk6IHZvaWQKICAgIHsKICAgICAgICBmb3JlYWNoIChbJ3JuY3BfY2VydGlmaWNhdGlvbicsICdybmNwX2Jsb2MnXSBhcyAkdGFibGUpIHsKICAgICAgICAgICAgJHN0bXQgPSAkdGhpcy0+cGRvLT5wcmVwYXJlKCdTSE9XIENPTFVNTlMgRlJPTSAnIC4gJHRhYmxlIC4gIiBMSUtFICd4bWxfaGFzaCciKTsKICAgICAgICAgICAgJHN0bXQtPmV4ZWN1dGUoKTsKICAgICAgICAgICAgaWYgKCRzdG10LT5mZXRjaCgpID09PSBmYWxzZSkgewogICAgICAgICAgICAgICAgdGhyb3cgbmV3IFJ1bnRpbWVFeGNlcHRpb24oJ0NvbG9ubmUgeG1sX2hhc2ggYWJzZW50ZSBkZSAnIC4gJHRhYmxlIC4gJyA6IG91dnJleiBpbnN0YWxsLnBocCB1bmUgZm9pcyAoc2NoZW1hIDAwNikuJyk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgLyoqCiAgICAgKiBEZWNvbXByZXNzZSB1bmUgc2V1bGUgZm9pcyA6IGxlIGRvc3NpZXIgdG1wL3htbC08ZGF0ZT4gZXN0IHJldXRpbGlzZSBwYXIgbGVzCiAgICAgKiBleGVjdXRpb25zIHN1aXZhbnRlcywgY2UgcXVpIGV2aXRlIGRlIHJlZXh0cmFpcmUgNzIgTW8gYSBjaGFxdWUgcGFzc2FnZSBjcm9uLgogICAgICoKICAgICAqIEByZXR1cm4gc3RyaW5nW10KICAgICAqLwogICAgcHJpdmF0ZSBmdW5jdGlvbiBleHRyYWlyZShzdHJpbmcgJHppcFBhdGgsID9zdHJpbmcgJHNvdXJjZURhdGUpOiBhcnJheQogICAgewogICAgICAgICRkaXIgPSBydHJpbSgoc3RyaW5nKSAkdGhpcy0+Y29uZmlnWydwYXRocyddWyd0bXAnXSwgJy8nKSAuICcveG1sLScgLiAoJHNvdXJjZURhdGUgIT09IG51bGwgJiYgJHNvdXJjZURhdGUgIT09ICcnID8gJHNvdXJjZURhdGUgOiBkYXRlKCdZbWQnKSk7CiAgICAgICAgJGV4aXN0YW50cyA9IFtdOwogICAgICAgIGlmIChpc19kaXIoJGRpcikpIHsKICAgICAgICAgICAgJGl0ZXJhdGV1ciA9IG5ldyBSZWN1cnNpdmVJdGVyYXRvckl0ZXJhdG9yKG5ldyBSZWN1cnNpdmVEaXJlY3RvcnlJdGVyYXRvcigkZGlyLCBGaWxlc3lzdGVtSXRlcmF0b3I6OlNLSVBfRE9UUykpOwogICAgICAgICAgICBmb3JlYWNoICgkaXRlcmF0ZXVyIGFzICRmaWNoaWVyKSB7CiAgICAgICAgICAgICAgICBpZiAoc3RydG9sb3dlcigkZmljaGllci0+Z2V0RXh0ZW5zaW9uKCkpID09PSAneG1sJyAmJiAkZmljaGllci0+Z2V0U2l6ZSgpID4gMTA0ODU3NikgewogICAgICAgICAgICAgICAgICAgICRleGlzdGFudHNbXSA9ICRmaWNoaWVyLT5nZXRQYXRobmFtZSgpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIGlmICgkZXhpc3RhbnRzICE9PSBbXSkgewogICAgICAgICAgICAgICAgc29ydCgkZXhpc3RhbnRzKTsKICAgICAgICAgICAgICAgIHJldHVybiAkZXhpc3RhbnRzOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIGlmICghaXNfZGlyKCRkaXIpICYmICFta2RpcigkZGlyLCAwNzc1LCB0cnVlKSAmJiAhaXNfZGlyKCRkaXIpKSB7CiAgICAgICAgICAgIHRocm93IG5ldyBSdW50aW1lRXhjZXB0aW9uKCdEb3NzaWVyIGltcG9zc2libGUgOiAnIC4gJGRpcik7CiAgICAgICAgfQogICAgICAgICR6aXAgPSBuZXcgWmlwQXJjaGl2ZSgpOwogICAgICAgIGlmICgkemlwLT5vcGVuKCR6aXBQYXRoKSAhPT0gdHJ1ZSkgewogICAgICAgICAgICB0aHJvdyBuZXcgUnVudGltZUV4Y2VwdGlvbignQXJjaGl2ZSBpbGxpc2libGUgOiAnIC4gJHppcFBhdGgpOwogICAgICAgIH0KICAgICAgICAkemlwLT5leHRyYWN0VG8oJGRpcik7CiAgICAgICAgJHppcC0+Y2xvc2UoKTsKCiAgICAgICAgJGZpY2hpZXJzID0gW107CiAgICAgICAgJGl0ZXJhdGV1ciA9IG5ldyBSZWN1cnNpdmVJdGVyYXRvckl0ZXJhdG9yKG5ldyBSZWN1cnNpdmVEaXJlY3RvcnlJdGVyYXRvcigkZGlyLCBGaWxlc3lzdGVtSXRlcmF0b3I6OlNLSVBfRE9UUykpOwogICAgICAgIGZvcmVhY2ggKCRpdGVyYXRldXIgYXMgJGZpY2hpZXIpIHsKICAgICAgICAgICAgaWYgKHN0cnRvbG93ZXIoJGZpY2hpZXItPmdldEV4dGVuc2lvbigpKSA9PT0gJ3htbCcpIHsKICAgICAgICAgICAgICAgICRmaWNoaWVyc1tdID0gJGZpY2hpZXItPmdldFBhdGhuYW1lKCk7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgc29ydCgkZmljaGllcnMpOwogICAgICAgIHJldHVybiAkZmljaGllcnM7CiAgICB9CgogICAgcHVibGljIGZ1bmN0aW9uIGltcG9ydEZpbGUoc3RyaW5nICR4bWxQYXRoLCBib29sICRhdmVjUnVuID0gdHJ1ZSwgaW50ICRkZWJ1dCA9IDAsIGludCAkbGltaXRlID0gMCk6IGFycmF5CiAgICB7CiAgICAgICAgaWYgKCFpc19maWxlKCR4bWxQYXRoKSkgewogICAgICAgICAgICB0aHJvdyBuZXcgUnVudGltZUV4Y2VwdGlvbignRmljaGllciBYTUwgaW50cm91dmFibGUgOiAnIC4gJHhtbFBhdGgpOwogICAgICAgIH0KICAgICAgICAkcnVuSWQgPSAkYXZlY1J1biA/ICR0aGlzLT5zdGFydFJ1bignbWFudWVsJywgbnVsbCwgaGFzaF9maWxlKCdzaGEyNTYnLCAkeG1sUGF0aCkgPzogJycpIDogbnVsbDsKICAgICAgICAkY291bnRzID0gWydmaWNoZXMnID0+IDAsICdibG9jcycgPT4gMCwgJ2lnbm9yZWVzJyA9PiAwLCAnaW5jaGFuZ2VlcycgPT4gMCwgJ3Bvc2l0aW9uJyA9PiAkZGVidXQsICd0ZXJtaW5lJyA9PiB0cnVlLCAndG90YWwnID0+IDBdOwogICAgICAgICR0cmFpdGVlcyA9IDA7CiAgICAgICAgJHJhbmcgPSAwOwogICAgICAgICRpbnRlcnJvbXB1ID0gZmFsc2U7CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgJHJlYWRlciA9IG5ldyBYTUxSZWFkZXIoKTsKICAgICAgICAgICAgaWYgKCEkcmVhZGVyLT5vcGVuKCR4bWxQYXRoLCBudWxsLCBMSUJYTUxfTk9ORVQgfCBMSUJYTUxfQ09NUEFDVCkpIHsKICAgICAgICAgICAgICAgIHRocm93IG5ldyBSdW50aW1lRXhjZXB0aW9uKCdPdXZlcnR1cmUgWE1MIGltcG9zc2libGUuJyk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgd2hpbGUgKCRyZWFkZXItPnJlYWQoKSkgewogICAgICAgICAgICAgICAgaWYgKCRyZWFkZXItPm5vZGVUeXBlICE9PSBYTUxSZWFkZXI6OkVMRU1FTlQgfHwgJHJlYWRlci0+bmFtZSAhPT0gJ0ZJQ0hFJykgewogICAgICAgICAgICAgICAgICAgIGNvbnRpbnVlOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgJHJhbmcrKzsKICAgICAgICAgICAgICAgIC8vIERlamEgdHJhaXRlIGxvcnMgZCB1bmUgZXhlY3V0aW9uIHByZWNlZGVudGUgOiBvbiBzYXV0ZSBsZSBzb3VzLWFyYnJlIHNhbnMgbGUgbGlyZS4KICAgICAgICAgICAgICAgIGlmICgkcmFuZyA8PSAkZGVidXQpIHsKICAgICAgICAgICAgICAgICAgICAkcmVhZGVyLT5uZXh0KCk7CiAgICAgICAgICAgICAgICAgICAgY29udGludWU7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBpZiAoJGxpbWl0ZSA+IDAgJiYgJHRyYWl0ZWVzID49ICRsaW1pdGUpIHsKICAgICAgICAgICAgICAgICAgICAkaW50ZXJyb21wdSA9IHRydWU7CiAgICAgICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAkeG1sRmljaGUgPSAkcmVhZGVyLT5yZWFkT3V0ZXJYTUwoKTsKICAgICAgICAgICAgICAgIGlmIChpc19zdHJpbmcoJHhtbEZpY2hlKSAmJiAkeG1sRmljaGUgIT09ICcnKSB7CiAgICAgICAgICAgICAgICAgICAgJGZpY2hlID0gJHRoaXMtPmxpcmUoJHhtbEZpY2hlKTsKICAgICAgICAgICAgICAgICAgICBpZiAoJGZpY2hlICE9PSBudWxsICYmICRmaWNoZVsnbnVtZXJvX2ZpY2hlJ10gIT09ICcnKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICRldGF0RWNyaXR1cmUgPSAkdGhpcy0+ZW5yZWdpc3RyZXIoJGZpY2hlKTsKICAgICAgICAgICAgICAgICAgICAgICAgaWYgKCRldGF0RWNyaXR1cmUgPT09ICdlY3JpdGUnKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAkY291bnRzWydmaWNoZXMnXSsrOwogICAgICAgICAgICAgICAgICAgICAgICAgICAgJGNvdW50c1snYmxvY3MnXSArPSAkZmljaGVbJ2Jsb2NzJ107CiAgICAgICAgICAgICAgICAgICAgICAgIH0gZWxzZWlmICgkZXRhdEVjcml0dXJlID09PSAnaW5jaGFuZ2VlJykgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgJGNvdW50c1snaW5jaGFuZ2VlcyddKys7CiAgICAgICAgICAgICAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAkY291bnRzWydpZ25vcmVlcyddKys7CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAkcmVhZGVyLT5uZXh0KCk7CiAgICAgICAgICAgICAgICAkdHJhaXRlZXMrKzsKICAgICAgICAgICAgICAgIGlmICgkdHJhaXRlZXMgJSAyMDAgPT09IDApIHsKICAgICAgICAgICAgICAgICAgICBnY19jb2xsZWN0X2N5Y2xlcygpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgICRyZWFkZXItPmNsb3NlKCk7CiAgICAgICAgICAgICRjb3VudHNbJ3Bvc2l0aW9uJ10gPSAkZGVidXQgKyAkdHJhaXRlZXM7CiAgICAgICAgICAgICR0b3RhbCA9ICR0aGlzLT50b3RhbEZpY2hlcygkeG1sUGF0aCk7CiAgICAgICAgICAgICRjb3VudHNbJ3RvdGFsJ10gPSAkdG90YWwgPiAwID8gJHRvdGFsIDogJHJhbmc7CiAgICAgICAgICAgICRjb3VudHNbJ3Rlcm1pbmUnXSA9ICEkaW50ZXJyb21wdSAmJiAkY291bnRzWydwb3NpdGlvbiddID49ICRjb3VudHNbJ3RvdGFsJ107CiAgICAgICAgICAgIGlmICgkcnVuSWQgIT09IG51bGwpIHsKICAgICAgICAgICAgICAgICR0aGlzLT5maW5pc2hSdW4oJHJ1bklkLCAnb2snLCBbJ2ZpY2hlcycgPT4gJGNvdW50c1snZmljaGVzJ10sICdibG9jcycgPT4gJGNvdW50c1snYmxvY3MnXSwgJ2lnbm9yZWVzJyA9PiAkY291bnRzWydpZ25vcmVlcyddXSwgbnVsbCk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmV0dXJuICRjb3VudHM7CiAgICAgICAgfSBjYXRjaCAoVGhyb3dhYmxlICRlKSB7CiAgICAgICAgICAgIGlmICgkcnVuSWQgIT09IG51bGwpIHsKICAgICAgICAgICAgICAgICR0aGlzLT5maW5pc2hSdW4oJHJ1bklkLCAnZXJyZXVyJywgWydmaWNoZXMnID0+ICRjb3VudHNbJ2ZpY2hlcyddLCAnYmxvY3MnID0+ICRjb3VudHNbJ2Jsb2NzJ10sICdpZ25vcmVlcycgPT4gJGNvdW50c1snaWdub3JlZXMnXV0sICRlLT5nZXRNZXNzYWdlKCkgLiAnIFttb3RldXIgWE1MICcgLiBzZWxmOjpWRVJTSU9OIC4gJ10nKTsKICAgICAgICAgICAgfQogICAgICAgICAgICB0aHJvdyBuZXcgUnVudGltZUV4Y2VwdGlvbigkZS0+Z2V0TWVzc2FnZSgpIC4gJyBbbW90ZXVyIFhNTCAnIC4gc2VsZjo6VkVSU0lPTiAuICddJywgMCwgJGUpOwogICAgICAgIH0KICAgIH0KCiAgICAvKiogQ29tcGxldGUgdW5lIGZpY2hlIGEgcGFydGlyIGRlIHNvbiBmcmFnbWVudCBYTUwsIHNhbnMgWE1MUmVhZGVyOjpleHBhbmQoKS4gKi8KICAgIHByaXZhdGUgZnVuY3Rpb24gbGlyZShzdHJpbmcgJHhtbCk6ID9hcnJheQogICAgewogICAgICAgICRkb2N1bWVudCA9IG5ldyBET01Eb2N1bWVudCgpOwogICAgICAgICRlcnJldXJzID0gbGlieG1sX3VzZV9pbnRlcm5hbF9lcnJvcnModHJ1ZSk7CiAgICAgICAgJGNoYXJnZSA9ICRkb2N1bWVudC0+bG9hZFhNTCgkeG1sLCBMSUJYTUxfTk9ORVQgfCBMSUJYTUxfQ09NUEFDVCk7CiAgICAgICAgbGlieG1sX2NsZWFyX2Vycm9ycygpOwogICAgICAgIGxpYnhtbF91c2VfaW50ZXJuYWxfZXJyb3JzKCRlcnJldXJzKTsKICAgICAgICBpZiAoISRjaGFyZ2UgfHwgISRkb2N1bWVudC0+ZG9jdW1lbnRFbGVtZW50IGluc3RhbmNlb2YgRE9NRWxlbWVudCkgewogICAgICAgICAgICByZXR1cm4gbnVsbDsKICAgICAgICB9CiAgICAgICAgJGZpY2hlID0gJGRvY3VtZW50LT5kb2N1bWVudEVsZW1lbnQ7CiAgICAgICAgJHhwYXRoID0gbmV3IERPTVhQYXRoKCRkb2N1bWVudCk7CiAgICAgICAgJHRleHRlID0gZnVuY3Rpb24gKHN0cmluZyAkY2hlbWluKSB1c2UgKCR4cGF0aCwgJGZpY2hlKTogP3N0cmluZyB7CiAgICAgICAgICAgICRub2V1ZHMgPSAkeHBhdGgtPnF1ZXJ5KCRjaGVtaW4sICRmaWNoZSk7CiAgICAgICAgICAgIGlmICgkbm9ldWRzID09PSBmYWxzZSB8fCAkbm9ldWRzLT5sZW5ndGggPT09IDApIHsKICAgICAgICAgICAgICAgIHJldHVybiBudWxsOwogICAgICAgICAgICB9CiAgICAgICAgICAgICR2YWxldXIgPSB0cmltKChzdHJpbmcpICRub2V1ZHMtPml0ZW0oMCktPnRleHRDb250ZW50KTsKICAgICAgICAgICAgcmV0dXJuICR2YWxldXIgPT09ICcnID8gbnVsbCA6ICR2YWxldXI7CiAgICAgICAgfTsKCiAgICAgICAgJGRhdGEgPSBbCiAgICAgICAgICAgICdudW1lcm9fZmljaGUnID0+IChzdHJpbmcpICR0ZXh0ZSgnLi9OVU1FUk9fRklDSEUnKSwKICAgICAgICAgICAgJ2lkX2ZpY2hlJyA9PiAkdGV4dGUoJy4vSURfRklDSEUnKSwKICAgICAgICAgICAgJ2V0YXRfZmljaGUnID0+ICR0ZXh0ZSgnLi9FVEFUX0ZJQ0hFJyksCiAgICAgICAgICAgICdvYmplY3RpZnMnID0+ICR0ZXh0ZSgnLi9PQkpFQ1RJRlNfQ09OVEVYVEUnKSwKICAgICAgICAgICAgJ2FjdGl2aXRlcycgPT4gJHRleHRlKCcuL0FDVElWSVRFU19WSVNFRVMnKSwKICAgICAgICAgICAgJ2NhcGFjaXRlcycgPT4gJHRleHRlKCcuL0NBUEFDSVRFU19BVFRFU1RFRVMnKSwKICAgICAgICAgICAgJ3NlY3RldXJzJyA9PiAkdGV4dGUoJy4vU0VDVEVVUlNfQUNUSVZJVEUnKSwKICAgICAgICAgICAgJ2VtcGxvaXMnID0+ICR0ZXh0ZSgnLi9UWVBFX0VNUExPSV9BQ0NFU1NJQkxFUycpLAogICAgICAgICAgICAncmVnbGVtZW50YXRpb25zJyA9PiAkdGV4dGUoJy4vUkVHTEVNRU5UQVRJT05TX0FDVElWSVRFUycpLAogICAgICAgICAgICAnbml2ZWF1X21haXRyaXNlJyA9PiAkdGV4dGUoJy4vTklWRUFVX01BSVRSSVNFX0NPTVBFVEVOQ0VTJyksCiAgICAgICAgICAgICdkdXJlZV9lbnJlZ2lzdHJlbWVudCcgPT4gJHRleHRlKCcuL0RVUkVFX0VOUkVHSVNUUkVNRU5UJyksCiAgICAgICAgICAgICdkdXJlZV92YWxpZGl0ZScgPT4gJHRleHRlKCcuL0RVUkVFX1ZBTElESVRFJyksCiAgICAgICAgICAgICdyZW5vdXZlbGxlbWVudCcgPT4gJHRleHRlKCcuL01PREFMSVRFU19SRU5PVVZFTExFTUVOVCcpLAogICAgICAgICAgICAndmFsaWRhdGlvbl9wZXJpbWV0cmUnID0+ICR0ZXh0ZSgnLi9WQUxJREFUSU9OX1BBUlRJRUxMRV9QRVJJTUVUUkUnKSwKICAgICAgICAgICAgJ3ByZXJlcXVpc19lbnRyZWUnID0+ICR0ZXh0ZSgnLi9QUkVSRVFVSVNfRU5UUkVFX0ZPUk1BVElPTicpLAogICAgICAgICAgICAncHJlcmVxdWlzX3ZhbGlkYXRpb24nID0+ICR0ZXh0ZSgnLi9QUkVSRVFVSVNfVkFMSURBVElPTl9DRVJUSUZJQ0FUSU9OJyksCiAgICAgICAgICAgICdkYXRlX3B1YmxpY2F0aW9uJyA9PiAkdGV4dGUoJy4vREFURV9ERV9QVUJMSUNBVElPTicpLAogICAgICAgICAgICAnZGF0ZV9saW1pdGUnID0+ICR0ZXh0ZSgnLi9EQVRFX0xJTUlURV9ERUxJVlJBTkNFJyksCiAgICAgICAgICAgICdsaWVuJyA9PiAkdGV4dGUoJy4vTElFTl9VUkxfREVTQ1JJUFRJT04nKSwKICAgICAgICAgICAgJ2Jsb2NzJyA9PiAwLAogICAgICAgICAgICAnaWRjYycgPT4gW10sCiAgICAgICAgICAgICdwYXJ0ZW5haXJlcycgPT4gW10sCiAgICAgICAgICAgICdibG9jc19kZXRhaWwnID0+IFtdLAogICAgICAgIF07CgogICAgICAgIGZvcmVhY2ggKCR4cGF0aC0+cXVlcnkoJy4vQ09ERVNfSURDQy9JRENDJywgJGZpY2hlKSA/OiBbXSBhcyAkaWRjYykgewogICAgICAgICAgICAkY29kZSA9IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vQ09ERSknLCAkaWRjYykpOwogICAgICAgICAgICAkbGliZWxsZSA9IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vTElCRUxMRSknLCAkaWRjYykpOwogICAgICAgICAgICBpZiAoJGNvZGUgIT09ICcnKSB7CiAgICAgICAgICAgICAgICAkZGF0YVsnaWRjYyddW10gPSBbJ2NvZGUnID0+ICRjb2RlLCAnbGliZWxsZScgPT4gJGxpYmVsbGVdOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIGZvcmVhY2ggKCR4cGF0aC0+cXVlcnkoJy4vUEFSVEVOQUlSRVMvUEFSVEVOQUlSRScsICRmaWNoZSkgPzogW10gYXMgJHBhcnRlbmFpcmUpIHsKICAgICAgICAgICAgJG5vbSA9IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vTk9NKScsICRwYXJ0ZW5haXJlKSk7CiAgICAgICAgICAgIGlmICgkbm9tID09PSAnJykgewogICAgICAgICAgICAgICAgJG5vbSA9IHRyaW0oKHN0cmluZykgJHBhcnRlbmFpcmUtPnRleHRDb250ZW50KTsKICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAoJG5vbSAhPT0gJycpIHsKICAgICAgICAgICAgICAgICRkYXRhWydwYXJ0ZW5haXJlcyddW10gPSBbJ25vbScgPT4gbWJfc3Vic3RyKCRub20sIDAsIDUwMCksICdzaXJldCcgPT4gdHJpbSgoc3RyaW5nKSAkeHBhdGgtPmV2YWx1YXRlKCdzdHJpbmcoLi9TSVJFVCknLCAkcGFydGVuYWlyZSkpXTsKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBmb3JlYWNoICgkeHBhdGgtPnF1ZXJ5KCcuL0JMT0NTX0NPTVBFVEVOQ0VTL0JMT0NfQ09NUEVURU5DRVMnLCAkZmljaGUpID86IFtdIGFzICRibG9jKSB7CiAgICAgICAgICAgICRjb2RlID0gdHJpbSgoc3RyaW5nKSAkeHBhdGgtPmV2YWx1YXRlKCdzdHJpbmcoLi9DT0RFKScsICRibG9jKSk7CiAgICAgICAgICAgIGlmICgkY29kZSA9PT0gJycpIHsKICAgICAgICAgICAgICAgIGNvbnRpbnVlOwogICAgICAgICAgICB9CiAgICAgICAgICAgICRkYXRhWydibG9jc19kZXRhaWwnXVtdID0gWwogICAgICAgICAgICAgICAgJ2NvZGUnID0+ICRjb2RlLAogICAgICAgICAgICAgICAgJ2xpYmVsbGUnID0+IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vTElCRUxMRSknLCAkYmxvYykpLAogICAgICAgICAgICAgICAgJ2FjdGl2aXRlcycgPT4gdHJpbSgoc3RyaW5nKSAkeHBhdGgtPmV2YWx1YXRlKCdzdHJpbmcoLi9BQ1RJVklURVNfVklTRUVTKScsICRibG9jKSksCiAgICAgICAgICAgICAgICAnY29tcGV0ZW5jZXMnID0+IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vTElTVEVfQ09NUEVURU5DRVMpJywgJGJsb2MpKSwKICAgICAgICAgICAgICAgICdtb2RhbGl0ZXMnID0+IHRyaW0oKHN0cmluZykgJHhwYXRoLT5ldmFsdWF0ZSgnc3RyaW5nKC4vTU9EQUxJVEVTX0VWQUxVQVRJT04pJywgJGJsb2MpKSwKICAgICAgICAgICAgICAgICdwcmVyZXF1aXNfZW50cmVlJyA9PiB0cmltKChzdHJpbmcpICR4cGF0aC0+ZXZhbHVhdGUoJ3N0cmluZyguL1BSRVJFUVVJU19FTlRSRUVfRk9STUFUSU9OX0JMT0MpJywgJGJsb2MpKSwKICAgICAgICAgICAgICAgICdwcmVyZXF1aXNfdmFsaWRhdGlvbicgPT4gdHJpbSgoc3RyaW5nKSAkeHBhdGgtPmV2YWx1YXRlKCdzdHJpbmcoLi9QUkVSRVFVSVNfVkFMSURBVElPTl9CTE9DKScsICRibG9jKSksCiAgICAgICAgICAgIF07CiAgICAgICAgfQogICAgICAgICRkYXRhWydibG9jcyddID0gY291bnQoJGRhdGFbJ2Jsb2NzX2RldGFpbCddKTsKICAgICAgICByZXR1cm4gJGRhdGE7CiAgICB9CgogICAgLyoqCiAgICAgKiBFY3JpdCBsYSBmaWNoZSBzaSBzb24gZW1wcmVpbnRlIFhNTCBhIGNoYW5nZS4KICAgICAqIFJldG91cm5lICdlY3JpdGUnIChtaXNlIGEgam91ciBmYWl0ZSksICdpbmNoYW5nZWUnIChyaWVuIGEgZmFpcmUpIG91CiAgICAgKiAnYWJzZW50ZScgKGZpY2hlIGhvcnMgc29jbGUgQ1NWIDogbCBYTUwgbmUgY3JlZSBqYW1haXMgZGUgZmljaGUpLgogICAgICovCiAgICBwcml2YXRlIGZ1bmN0aW9uIGVucmVnaXN0cmVyKGFycmF5ICRmaWNoZSk6IHN0cmluZwogICAgewogICAgICAgICRlbXByZWludGUgPSAkdGhpcy0+ZW1wcmVpbnRlKCRmaWNoZSk7CiAgICAgICAgJHNlbCA9ICR0aGlzLT5wZG8tPnByZXBhcmUoJ1NFTEVDVCB4bWxfaGFzaCBGUk9NIHJuY3BfY2VydGlmaWNhdGlvbiBXSEVSRSBudW1lcm9fZmljaGUgPSA/Jyk7CiAgICAgICAgJHNlbC0+ZXhlY3V0ZShbJGZpY2hlWydudW1lcm9fZmljaGUnXV0pOwogICAgICAgICRleGlzdGFudCA9ICRzZWwtPmZldGNoQ29sdW1uKCk7CiAgICAgICAgaWYgKCRleGlzdGFudCA9PT0gZmFsc2UpIHsKICAgICAgICAgICAgcmV0dXJuICdhYnNlbnRlJzsKICAgICAgICB9CiAgICAgICAgaWYgKGlzX3N0cmluZygkZXhpc3RhbnQpICYmICRleGlzdGFudCAhPT0gJycgJiYgaGFzaF9lcXVhbHMoJGV4aXN0YW50LCAkZW1wcmVpbnRlKSkgewogICAgICAgICAgICByZXR1cm4gJ2luY2hhbmdlZSc7CiAgICAgICAgfQoKICAgICAgICAkdXAgPSAkdGhpcy0+cGRvLT5wcmVwYXJlKCdVUERBVEUgcm5jcF9jZXJ0aWZpY2F0aW9uIFNFVCBldGF0X2ZpY2hlID0gPywgb2JqZWN0aWZzX2NvbnRleHRlID0gPywgYWN0aXZpdGVzX3Zpc2VlcyA9ID8sICcKICAgICAgICAgICAgLiAnY2FwYWNpdGVzX2F0dGVzdGVlcyA9ID8sIHNlY3RldXJzX2FjdGl2aXRlID0gPywgdHlwZV9lbXBsb2lfYWNjZXNzaWJsZXMgPSA/LCByZWdsZW1lbnRhdGlvbnNfYWN0aXZpdGVzID0gPywgJwogICAgICAgICAgICAuICduaXZlYXVfbWFpdHJpc2UgPSA/LCBkdXJlZV9lbnJlZ2lzdHJlbWVudF9tb2lzID0gPywgZHVyZWVfdmFsaWRpdGVfbW9pcyA9ID8sIG1vZGFsaXRlc19yZW5vdXZlbGxlbWVudCA9ID8sICcKICAgICAgICAgICAgLiAndmFsaWRhdGlvbl9wYXJ0aWVsbGVfcGVyaW1ldHJlID0gPywgcHJlcmVxdWlzX2VudHJlZSA9ID8sIHByZXJlcXVpc192YWxpZGF0aW9uID0gPywgZGF0ZV9wdWJsaWNhdGlvbiA9ID8sICcKICAgICAgICAgICAgLiAnZGF0ZV9saW1pdGVfZGVsaXZyYW5jZSA9ID8sIGxpZW5fdXJsX2Rlc2NyaXB0aW9uID0gPywgeG1sX2hhc2ggPSA/IFdIRVJFIG51bWVyb19maWNoZSA9ID8nKTsKICAgICAgICAkdXAtPmV4ZWN1dGUoWwogICAgICAgICAgICAkZmljaGVbJ2V0YXRfZmljaGUnXSwgJGZpY2hlWydvYmplY3RpZnMnXSwgJGZpY2hlWydhY3Rpdml0ZXMnXSwgJGZpY2hlWydjYXBhY2l0ZXMnXSwgJGZpY2hlWydzZWN0ZXVycyddLAogICAgICAgICAgICAkZmljaGVbJ2VtcGxvaXMnXSwgJGZpY2hlWydyZWdsZW1lbnRhdGlvbnMnXSwgJGZpY2hlWyduaXZlYXVfbWFpdHJpc2UnXSwKICAgICAgICAgICAgJHRoaXMtPmVudGllcigkZmljaGVbJ2R1cmVlX2VucmVnaXN0cmVtZW50J10pLCAkdGhpcy0+ZW50aWVyKCRmaWNoZVsnZHVyZWVfdmFsaWRpdGUnXSksCiAgICAgICAgICAgICRmaWNoZVsncmVub3V2ZWxsZW1lbnQnXSwgJGZpY2hlWyd2YWxpZGF0aW9uX3BlcmltZXRyZSddLCAkZmljaGVbJ3ByZXJlcXVpc19lbnRyZWUnXSwKICAgICAgICAgICAgJGZpY2hlWydwcmVyZXF1aXNfdmFsaWRhdGlvbiddLCAkdGhpcy0+ZGF0ZSgkZmljaGVbJ2RhdGVfcHVibGljYXRpb24nXSksICR0aGlzLT5kYXRlKCRmaWNoZVsnZGF0ZV9saW1pdGUnXSksCiAgICAgICAgICAgICRmaWNoZVsnbGllbiddLCAkZW1wcmVpbnRlLCAkZmljaGVbJ251bWVyb19maWNoZSddLAogICAgICAgIF0pOwoKICAgICAgICAkYmxvYyA9ICR0aGlzLT5wZG8tPnByZXBhcmUoJ1VQREFURSBybmNwX2Jsb2MgU0VUIGFjdGl2aXRlc192aXNlZXMgPSA/LCBsaXN0ZV9jb21wZXRlbmNlcyA9ID8sICcKICAgICAgICAgICAgLiAncHJlcmVxdWlzX2VudHJlZSA9ID8sIHByZXJlcXVpc192YWxpZGF0aW9uID0gPywgeG1sX2hhc2ggPSA/IFdIRVJFIG51bWVyb19maWNoZSA9ID8gQU5EIGNvZGUgPSA/Jyk7CiAgICAgICAgZm9yZWFjaCAoJGZpY2hlWydibG9jc19kZXRhaWwnXSBhcyAkZGV0YWlsKSB7CiAgICAgICAgICAgICRibG9jLT5leGVjdXRlKFsKICAgICAgICAgICAgICAgICRkZXRhaWxbJ2FjdGl2aXRlcyddLCAkZGV0YWlsWydjb21wZXRlbmNlcyddLCAkZGV0YWlsWydwcmVyZXF1aXNfZW50cmVlJ10sICRkZXRhaWxbJ3ByZXJlcXVpc192YWxpZGF0aW9uJ10sCiAgICAgICAgICAgICAgICBoYXNoKCdzaGEyNTYnLCBqc29uX2VuY29kZSgkZGV0YWlsLCBKU09OX1VORVNDQVBFRF9VTklDT0RFIHwgSlNPTl9VTkVTQ0FQRURfU0xBU0hFUykgPzogJycpLAogICAgICAgICAgICAgICAgJGZpY2hlWydudW1lcm9fZmljaGUnXSwgJGRldGFpbFsnY29kZSddLAogICAgICAgICAgICBdKTsKICAgICAgICB9CgogICAgICAgICR0aGlzLT5wZG8tPnByZXBhcmUoJ0RFTEVURSBGUk9NIHJuY3BfaWRjYyBXSEVSRSBudW1lcm9fZmljaGUgPSA/JyktPmV4ZWN1dGUoWyRmaWNoZVsnbnVtZXJvX2ZpY2hlJ11dKTsKICAgICAgICAkaWRjYyA9ICR0aGlzLT5wZG8tPnByZXBhcmUoJ0lOU0VSVCBJR05PUkUgSU5UTyBybmNwX2lkY2MgKG51bWVyb19maWNoZSwgY29kZSwgbGliZWxsZSkgVkFMVUVTICg/LD8sPyknKTsKICAgICAgICBmb3JlYWNoICgkZmljaGVbJ2lkY2MnXSBhcyAkbGlnbmUpIHsKICAgICAgICAgICAgJGlkY2MtPmV4ZWN1dGUoWyRmaWNoZVsnbnVtZXJvX2ZpY2hlJ10sICRsaWduZVsnY29kZSddLCAkbGlnbmVbJ2xpYmVsbGUnXV0pOwogICAgICAgIH0KCiAgICAgICAgJHRoaXMtPnBkby0+cHJlcGFyZSgnREVMRVRFIEZST00gcm5jcF9wYXJ0ZW5haXJlIFdIRVJFIG51bWVyb19maWNoZSA9ID8nKS0+ZXhlY3V0ZShbJGZpY2hlWydudW1lcm9fZmljaGUnXV0pOwogICAgICAgICRwYXJ0ID0gJHRoaXMtPnBkby0+cHJlcGFyZSgnSU5TRVJUIElHTk9SRSBJTlRPIHJuY3BfcGFydGVuYWlyZSAobnVtZXJvX2ZpY2hlLCBub20sIHNpcmV0KSBWQUxVRVMgKD8sPyw/KScpOwogICAgICAgIGZvcmVhY2ggKCRmaWNoZVsncGFydGVuYWlyZXMnXSBhcyAkbGlnbmUpIHsKICAgICAgICAgICAgJHBhcnQtPmV4ZWN1dGUoWyRmaWNoZVsnbnVtZXJvX2ZpY2hlJ10sICRsaWduZVsnbm9tJ10sICRsaWduZVsnc2lyZXQnXSA9PT0gJycgPyBudWxsIDogJGxpZ25lWydzaXJldCddXSk7CiAgICAgICAgfQogICAgICAgIHJldHVybiAnZWNyaXRlJzsKICAgIH0KCiAgICAvKioKICAgICAqIEVtcHJlaW50ZSBzdGFibGUgZGUgdG91dCBjZSBxdWUgbCBYTUwgZWNyaXQgcG91ciB1bmUgZmljaGUgOiBjaGFtcHMgZGUgbGEKICAgICAqIGZpY2hlLCBibG9jcywgSURDQyBldCBwYXJ0ZW5haXJlcy4gTCBvcmRyZSBlc3QgbmV1dHJhbGlzZSBwYXIgdHJpLCBzaW5vbiB1bgogICAgICogc2ltcGxlIGNoYW5nZW1lbnQgZCBvcmRyZSBkYW5zIGxlIGZsdXggZGVjbGVuY2hlcmFpdCB1bmUgcmVlY3JpdHVyZS4KICAgICAqLwogICAgcHJpdmF0ZSBmdW5jdGlvbiBlbXByZWludGUoYXJyYXkgJGZpY2hlKTogc3RyaW5nCiAgICB7CiAgICAgICAgJGNhbm9uaXF1ZSA9IFsKICAgICAgICAgICAgJ2V0YXRfZmljaGUnID0+ICRmaWNoZVsnZXRhdF9maWNoZSddLAogICAgICAgICAgICAnb2JqZWN0aWZzJyA9PiAkZmljaGVbJ29iamVjdGlmcyddLAogICAgICAgICAgICAnYWN0aXZpdGVzJyA9PiAkZmljaGVbJ2FjdGl2aXRlcyddLAogICAgICAgICAgICAnY2FwYWNpdGVzJyA9PiAkZmljaGVbJ2NhcGFjaXRlcyddLAogICAgICAgICAgICAnc2VjdGV1cnMnID0+ICRmaWNoZVsnc2VjdGV1cnMnXSwKICAgICAgICAgICAgJ2VtcGxvaXMnID0+ICRmaWNoZVsnZW1wbG9pcyddLAogICAgICAgICAgICAncmVnbGVtZW50YXRpb25zJyA9PiAkZmljaGVbJ3JlZ2xlbWVudGF0aW9ucyddLAogICAgICAgICAgICAnbml2ZWF1X21haXRyaXNlJyA9PiAkZmljaGVbJ25pdmVhdV9tYWl0cmlzZSddLAogICAgICAgICAgICAnZHVyZWVfZW5yZWdpc3RyZW1lbnQnID0+ICRmaWNoZVsnZHVyZWVfZW5yZWdpc3RyZW1lbnQnXSwKICAgICAgICAgICAgJ2R1cmVlX3ZhbGlkaXRlJyA9PiAkZmljaGVbJ2R1cmVlX3ZhbGlkaXRlJ10sCiAgICAgICAgICAgICdyZW5vdXZlbGxlbWVudCcgPT4gJGZpY2hlWydyZW5vdXZlbGxlbWVudCddLAogICAgICAgICAgICAndmFsaWRhdGlvbl9wZXJpbWV0cmUnID0+ICRmaWNoZVsndmFsaWRhdGlvbl9wZXJpbWV0cmUnXSwKICAgICAgICAgICAgJ3ByZXJlcXVpc19lbnRyZWUnID0+ICRmaWNoZVsncHJlcmVxdWlzX2VudHJlZSddLAogICAgICAgICAgICAncHJlcmVxdWlzX3ZhbGlkYXRpb24nID0+ICRmaWNoZVsncHJlcmVxdWlzX3ZhbGlkYXRpb24nXSwKICAgICAgICAgICAgJ2RhdGVfcHVibGljYXRpb24nID0+ICRmaWNoZVsnZGF0ZV9wdWJsaWNhdGlvbiddLAogICAgICAgICAgICAnZGF0ZV9saW1pdGUnID0+ICRmaWNoZVsnZGF0ZV9saW1pdGUnXSwKICAgICAgICAgICAgJ2xpZW4nID0+ICRmaWNoZVsnbGllbiddLAogICAgICAgIF07CiAgICAgICAgJGJsb2NzID0gJGZpY2hlWydibG9jc19kZXRhaWwnXTsKICAgICAgICB1c29ydCgkYmxvY3MsIHN0YXRpYyBmbiAoYXJyYXkgJGEsIGFycmF5ICRiKTogaW50ID0+IHN0cmNtcCgoc3RyaW5nKSAkYVsnY29kZSddLCAoc3RyaW5nKSAkYlsnY29kZSddKSk7CiAgICAgICAgJGlkY2MgPSAkZmljaGVbJ2lkY2MnXTsKICAgICAgICB1c29ydCgkaWRjYywgc3RhdGljIGZuIChhcnJheSAkYSwgYXJyYXkgJGIpOiBpbnQgPT4gc3RyY21wKChzdHJpbmcpICRhWydjb2RlJ10sIChzdHJpbmcpICRiWydjb2RlJ10pKTsKICAgICAgICAkcGFydGVuYWlyZXMgPSAkZmljaGVbJ3BhcnRlbmFpcmVzJ107CiAgICAgICAgdXNvcnQoJHBhcnRlbmFpcmVzLCBzdGF0aWMgZm4gKGFycmF5ICRhLCBhcnJheSAkYik6IGludCA9PiBzdHJjbXAoJGFbJ25vbSddIC4gJ3wnIC4gJGFbJ3NpcmV0J10sICRiWydub20nXSAuICd8JyAuICRiWydzaXJldCddKSk7CiAgICAgICAgJGNoYXJnZSA9IGpzb25fZW5jb2RlKAogICAgICAgICAgICBbJ2ZpY2hlJyA9PiAkY2Fub25pcXVlLCAnYmxvY3MnID0+ICRibG9jcywgJ2lkY2MnID0+ICRpZGNjLCAncGFydGVuYWlyZXMnID0+ICRwYXJ0ZW5haXJlc10sCiAgICAgICAgICAgIEpTT05fVU5FU0NBUEVEX1VOSUNPREUgfCBKU09OX1VORVNDQVBFRF9TTEFTSEVTCiAgICAgICAgKTsKICAgICAgICByZXR1cm4gaGFzaCgnc2hhMjU2JywgaXNfc3RyaW5nKCRjaGFyZ2UpID8gJGNoYXJnZSA6IHNlcmlhbGl6ZSgkY2Fub25pcXVlKSk7CiAgICB9CgogICAgLyoqCiAgICAgKiBOb21icmUgZGUgZmljaGVzIGRlIGwgYXJjaGl2ZSwgY29tcHRlIHVuZSBmb2lzIHB1aXMgbWVtb3Jpc2UgYSBjb3RlIGR1CiAgICAgKiBmaWNoaWVyIDogYyBlc3QgbGUgdnJhaSB0b3RhbCBhZmZpY2hlIGRhbnMgbGUgam91cm5hbCBldCBkYW5zIGxlcyBtYWlscy4KICAgICAqLwogICAgcHJpdmF0ZSBmdW5jdGlvbiB0b3RhbEZpY2hlcyhzdHJpbmcgJHhtbFBhdGgpOiBpbnQKICAgIHsKICAgICAgICAkY2FjaGUgPSAkeG1sUGF0aCAuICcudG90YWwnOwogICAgICAgIGlmIChpc19maWxlKCRjYWNoZSkpIHsKICAgICAgICAgICAgJGx1ID0gKGludCkgdHJpbSgoc3RyaW5nKSBmaWxlX2dldF9jb250ZW50cygkY2FjaGUpKTsKICAgICAgICAgICAgaWYgKCRsdSA+IDApIHsKICAgICAgICAgICAgICAgIHJldHVybiAkbHU7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICAgICAgJHBvaWduZWUgPSBAZm9wZW4oJHhtbFBhdGgsICdyYicpOwogICAgICAgIGlmICgkcG9pZ25lZSA9PT0gZmFsc2UpIHsKICAgICAgICAgICAgcmV0dXJuIDA7CiAgICAgICAgfQogICAgICAgICR0b3RhbCA9IDA7CiAgICAgICAgJHJlc3RlID0gJyc7CiAgICAgICAgd2hpbGUgKCFmZW9mKCRwb2lnbmVlKSkgewogICAgICAgICAgICAkYmxvYyA9IGZyZWFkKCRwb2lnbmVlLCA0MTk0MzA0KTsKICAgICAgICAgICAgaWYgKCRibG9jID09PSBmYWxzZSB8fCAkYmxvYyA9PT0gJycpIHsKICAgICAgICAgICAgICAgIGJyZWFrOwogICAgICAgICAgICB9CiAgICAgICAgICAgICR0YW1wb24gPSAkcmVzdGUgLiAkYmxvYzsKICAgICAgICAgICAgJHRvdGFsICs9IHN1YnN0cl9jb3VudCgkdGFtcG9uLCAnPEZJQ0hFJyk7CiAgICAgICAgICAgICRyZXN0ZSA9IHN1YnN0cigkdGFtcG9uLCAtNik7CiAgICAgICAgfQogICAgICAgIGZjbG9zZSgkcG9pZ25lZSk7CiAgICAgICAgaWYgKCR0b3RhbCA+IDApIHsKICAgICAgICAgICAgQGZpbGVfcHV0X2NvbnRlbnRzKCRjYWNoZSwgKHN0cmluZykgJHRvdGFsKTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuICR0b3RhbDsKICAgIH0KCiAgICBwcml2YXRlIGZ1bmN0aW9uIGVudGllcig/c3RyaW5nICR2YWxldXIpOiA/aW50CiAgICB7CiAgICAgICAgcmV0dXJuICR2YWxldXIgPT09IG51bGwgfHwgJHZhbGV1ciA9PT0gJycgPyBudWxsIDogKGludCkgJHZhbGV1cjsKICAgIH0KCiAgICBwcml2YXRlIGZ1bmN0aW9uIGRhdGUoP3N0cmluZyAkdmFsZXVyKTogP3N0cmluZwogICAgewogICAgICAgIGlmICgkdmFsZXVyID09PSBudWxsIHx8ICR2YWxldXIgPT09ICcnKSB7CiAgICAgICAgICAgIHJldHVybiBudWxsOwogICAgICAgIH0KICAgICAgICAkZCA9IERhdGVUaW1lSW1tdXRhYmxlOjpjcmVhdGVGcm9tRm9ybWF0KCdZLW0tZCcsIHN1YnN0cigkdmFsZXVyLCAwLCAxMCkpOwogICAgICAgIHJldHVybiAkZCBpbnN0YW5jZW9mIERhdGVUaW1lSW1tdXRhYmxlID8gJGQtPmZvcm1hdCgnWS1tLWQnKSA6IG51bGw7CiAgICB9CgogICAgcHJpdmF0ZSBmdW5jdGlvbiBzdGFydFJ1bihzdHJpbmcgJHNvdXJjZVVybCwgP3N0cmluZyAkc291cmNlRGF0ZSwgc3RyaW5nICRzaGEpOiBpbnQKICAgIHsKICAgICAgICAkc3RtdCA9ICR0aGlzLT5wZG8tPnByZXBhcmUoJ0lOU0VSVCBJTlRPIGF1ZGl0X2ltcG9ydCAoc291cmNlX2tpbmQsIHNvdXJjZV91cmwsIHNvdXJjZV9kYXRlLCBmaWxlX3NoYTI1Niwgc3RhcnRlZF9hdCwgc3RhdHVzKSBWQUxVRVMgKD8sPyw/LD8sTk9XKCksPyknKTsKICAgICAgICAkc3RtdC0+ZXhlY3V0ZShbJ3JuY3BfeG1sJywgJHNvdXJjZVVybCA9PT0gJycgPyBudWxsIDogJHNvdXJjZVVybCwgJHNvdXJjZURhdGUsICRzaGEsICdydW5uaW5nJ10pOwogICAgICAgIHJldHVybiAoaW50KSAkdGhpcy0+cGRvLT5sYXN0SW5zZXJ0SWQoKTsKICAgIH0KCiAgICBwcml2YXRlIGZ1bmN0aW9uIGZpbmlzaFJ1bihpbnQgJHJ1bklkLCBzdHJpbmcgJHN0YXR1cywgYXJyYXkgJGNvdW50cywgP3N0cmluZyAkbWVzc2FnZSk6IHZvaWQKICAgIHsKICAgICAgICAkc3RtdCA9ICR0aGlzLT5wZG8tPnByZXBhcmUoJ1VQREFURSBhdWRpdF9pbXBvcnQgU0VUIGZpbmlzaGVkX2F0ID0gTk9XKCksIHN0YXR1cyA9ID8sIHJvd3NfcmVhZCA9ID8sIHJvd3Nfd3JpdHRlbiA9ID8sIG1lc3NhZ2UgPSA/IFdIRVJFIGlkID0gPycpOwogICAgICAgICRzdG10LT5leGVjdXRlKFskc3RhdHVzLCAkY291bnRzWydmaWNoZXMnXSArICRjb3VudHNbJ2lnbm9yZWVzJ10sICRjb3VudHNbJ2ZpY2hlcyddLCAkbWVzc2FnZSwgJHJ1bklkXSk7CiAgICB9Cn0K
+<?php
+declare(strict_types=1);
+
+/**
+ * Complement XML de l export RNCP : champs absents du CSV.
+ * L XML ne cree jamais de fiche : il complete celles deja chargees par le CSV.
+ * Lecture en flux (XMLReader), une fiche a la fois.
+ */
+final class RncpXmlImporter
+{
+    /** Version du moteur XML, rappelee dans les messages d erreur. */
+    public const VERSION = '7.68';
+
+    public function __construct(private PDO $pdo, private array $config) {}
+
+    /** Complement complet, en une passe. */
+    public function importZip(string $zipPath, string $sourceUrl, ?string $sourceDate): array
+    {
+        return $this->importChunk($zipPath, $sourceUrl, $sourceDate, 0, 0);
+    }
+
+    /**
+     * Complement par tranches. $debut ignore les N premieres fiches deja traitees,
+     * $limite borne le travail d une execution (cron). Le couple rend l import
+     * reprenable sans relire les fiches deja ecrites en base.
+     */
+    public function importChunk(string $zipPath, string $sourceUrl, ?string $sourceDate, int $debut = 0, int $limite = 0): array
+    {
+        $fichiers = $this->extraire($zipPath, $sourceDate);
+        if ($fichiers === []) {
+            throw new RuntimeException('Aucun fichier XML dans l archive.');
+        }
+        $this->verifierColonnes();
+        $runId = $this->startRun($sourceUrl, $sourceDate, hash_file('sha256', $zipPath) ?: '');
+        $counts = ['fiches' => 0, 'blocs' => 0, 'ignorees' => 0, 'inchangees' => 0];
+        try {
+            $resultat = $this->importFile($fichiers[0], false, $debut, $limite);
+            $counts['fiches'] = $resultat['fiches'];
+            $counts['blocs'] = $resultat['blocs'];
+            $counts['ignorees'] = $resultat['ignorees'];
+            $counts['inchangees'] = $resultat['inchangees'];
+            $this->finishRun($runId, 'ok', $counts, null);
+            return ['run_id' => $runId] + $counts + [
+                'position' => $resultat['position'],
+                'termine' => $resultat['termine'],
+                'total' => $resultat['total'],
+            ];
+        } catch (Throwable $e) {
+            $this->finishRun($runId, 'erreur', $counts, $e->getMessage());
+            throw $e;
+        }
+    }
+
+    /** Les colonnes d empreinte viennent du schema 006 : message clair si install.php n a pas tourne. */
+    private function verifierColonnes(): void
+    {
+        foreach (['rncp_certification', 'rncp_bloc'] as $table) {
+            $stmt = $this->pdo->prepare('SHOW COLUMNS FROM ' . $table . " LIKE 'xml_hash'");
+            $stmt->execute();
+            if ($stmt->fetch() === false) {
+                throw new RuntimeException('Colonne xml_hash absente de ' . $table . ' : ouvrez install.php une fois (schema 006).');
+            }
+        }
+    }
+
+    /**
+     * Decompresse une seule fois : le dossier tmp/xml-<date> est reutilise par les
+     * executions suivantes, ce qui evite de reextraire 72 Mo a chaque passage cron.
+     *
+     * @return string[]
+     */
+    private function extraire(string $zipPath, ?string $sourceDate): array
+    {
+        $dir = rtrim((string) $this->config['paths']['tmp'], '/') . '/xml-' . ($sourceDate !== null && $sourceDate !== '' ? $sourceDate : date('Ymd'));
+        $existants = [];
+        if (is_dir($dir)) {
+            $iterateur = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+            foreach ($iterateur as $fichier) {
+                if (strtolower($fichier->getExtension()) === 'xml' && $fichier->getSize() > 1048576) {
+                    $existants[] = $fichier->getPathname();
+                }
+            }
+            if ($existants !== []) {
+                sort($existants);
+                return $existants;
+            }
+        }
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new RuntimeException('Dossier impossible : ' . $dir);
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            throw new RuntimeException('Archive illisible : ' . $zipPath);
+        }
+        $zip->extractTo($dir);
+        $zip->close();
+
+        $fichiers = [];
+        $iterateur = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($iterateur as $fichier) {
+            if (strtolower($fichier->getExtension()) === 'xml') {
+                $fichiers[] = $fichier->getPathname();
+            }
+        }
+        sort($fichiers);
+        return $fichiers;
+    }
+
+    public function importFile(string $xmlPath, bool $avecRun = true, int $debut = 0, int $limite = 0): array
+    {
+        if (!is_file($xmlPath)) {
+            throw new RuntimeException('Fichier XML introuvable : ' . $xmlPath);
+        }
+        $runId = $avecRun ? $this->startRun('manuel', null, hash_file('sha256', $xmlPath) ?: '') : null;
+        $counts = ['fiches' => 0, 'blocs' => 0, 'ignorees' => 0, 'inchangees' => 0, 'position' => $debut, 'termine' => true, 'total' => 0];
+        $traitees = 0;
+        $rang = 0;
+        $interrompu = false;
+        try {
+            $reader = new XMLReader();
+            if (!$reader->open($xmlPath, null, LIBXML_NONET | LIBXML_COMPACT)) {
+                throw new RuntimeException('Ouverture XML impossible.');
+            }
+            while ($reader->read()) {
+                if ($reader->nodeType !== XMLReader::ELEMENT || $reader->name !== 'FICHE') {
+                    continue;
+                }
+                $rang++;
+                // Deja traite lors d une execution precedente : on saute le sous-arbre sans le lire.
+                if ($rang <= $debut) {
+                    $reader->next();
+                    continue;
+                }
+                if ($limite > 0 && $traitees >= $limite) {
+                    $interrompu = true;
+                    break;
+                }
+                $xmlFiche = $reader->readOuterXML();
+                if (is_string($xmlFiche) && $xmlFiche !== '') {
+                    $fiche = $this->lire($xmlFiche);
+                    if ($fiche !== null && $fiche['numero_fiche'] !== '') {
+                        $etatEcriture = $this->enregistrer($fiche);
+                        if ($etatEcriture === 'ecrite') {
+                            $counts['fiches']++;
+                            $counts['blocs'] += $fiche['blocs'];
+                        } elseif ($etatEcriture === 'inchangee') {
+                            $counts['inchangees']++;
+                        } else {
+                            $counts['ignorees']++;
+                        }
+                    }
+                }
+                $reader->next();
+                $traitees++;
+                if ($traitees % 200 === 0) {
+                    gc_collect_cycles();
+                }
+            }
+            $reader->close();
+            $counts['position'] = $debut + $traitees;
+            $total = $this->totalFiches($xmlPath);
+            $counts['total'] = $total > 0 ? $total : $rang;
+            $counts['termine'] = !$interrompu && $counts['position'] >= $counts['total'];
+            if ($runId !== null) {
+                $this->finishRun($runId, 'ok', ['fiches' => $counts['fiches'], 'blocs' => $counts['blocs'], 'ignorees' => $counts['ignorees']], null);
+            }
+            return $counts;
+        } catch (Throwable $e) {
+            if ($runId !== null) {
+                $this->finishRun($runId, 'erreur', ['fiches' => $counts['fiches'], 'blocs' => $counts['blocs'], 'ignorees' => $counts['ignorees']], $e->getMessage() . ' [moteur XML ' . self::VERSION . ']');
+            }
+            throw new RuntimeException($e->getMessage() . ' [moteur XML ' . self::VERSION . ']', 0, $e);
+        }
+    }
+
+    /** Complete une fiche a partir de son fragment XML, sans XMLReader::expand(). */
+    private function lire(string $xml): ?array
+    {
+        $document = new DOMDocument();
+        $erreurs = libxml_use_internal_errors(true);
+        $charge = $document->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+        libxml_clear_errors();
+        libxml_use_internal_errors($erreurs);
+        if (!$charge || !$document->documentElement instanceof DOMElement) {
+            return null;
+        }
+        $fiche = $document->documentElement;
+        $xpath = new DOMXPath($document);
+        $texte = function (string $chemin) use ($xpath, $fiche): ?string {
+            $noeuds = $xpath->query($chemin, $fiche);
+            if ($noeuds === false || $noeuds->length === 0) {
+                return null;
+            }
+            $valeur = trim((string) $noeuds->item(0)->textContent);
+            return $valeur === '' ? null : $valeur;
+        };
+
+        $data = [
+            'numero_fiche' => (string) $texte('./NUMERO_FICHE'),
+            'id_fiche' => $texte('./ID_FICHE'),
+            'etat_fiche' => $texte('./ETAT_FICHE'),
+            'objectifs' => $texte('./OBJECTIFS_CONTEXTE'),
+            'activites' => $texte('./ACTIVITES_VISEES'),
+            'capacites' => $texte('./CAPACITES_ATTESTEES'),
+            'secteurs' => $texte('./SECTEURS_ACTIVITE'),
+            'emplois' => $texte('./TYPE_EMPLOI_ACCESSIBLES'),
+            'reglementations' => $texte('./REGLEMENTATIONS_ACTIVITES'),
+            'niveau_maitrise' => $texte('./NIVEAU_MAITRISE_COMPETENCES'),
+            'duree_enregistrement' => $texte('./DUREE_ENREGISTREMENT'),
+            'duree_validite' => $texte('./DUREE_VALIDITE'),
+            'renouvellement' => $texte('./MODALITES_RENOUVELLEMENT'),
+            'validation_perimetre' => $texte('./VALIDATION_PARTIELLE_PERIMETRE'),
+            'prerequis_entree' => $texte('./PREREQUIS_ENTREE_FORMATION'),
+            'prerequis_validation' => $texte('./PREREQUIS_VALIDATION_CERTIFICATION'),
+            'date_publication' => $texte('./DATE_DE_PUBLICATION'),
+            'date_limite' => $texte('./DATE_LIMITE_DELIVRANCE'),
+            'lien' => $texte('./LIEN_URL_DESCRIPTION'),
+            'blocs' => 0,
+            'idcc' => [],
+            'partenaires' => [],
+            'blocs_detail' => [],
+        ];
+
+        foreach ($xpath->query('./CODES_IDCC/IDCC', $fiche) ?: [] as $idcc) {
+            $code = trim((string) $xpath->evaluate('string(./CODE)', $idcc));
+            $libelle = trim((string) $xpath->evaluate('string(./LIBELLE)', $idcc));
+            if ($code !== '') {
+                $data['idcc'][] = ['code' => $code, 'libelle' => $libelle];
+            }
+        }
+        foreach ($xpath->query('./PARTENAIRES/PARTENAIRE', $fiche) ?: [] as $partenaire) {
+            $nom = trim((string) $xpath->evaluate('string(./NOM)', $partenaire));
+            if ($nom === '') {
+                $nom = trim((string) $partenaire->textContent);
+            }
+            if ($nom !== '') {
+                $data['partenaires'][] = ['nom' => mb_substr($nom, 0, 500), 'siret' => trim((string) $xpath->evaluate('string(./SIRET)', $partenaire))];
+            }
+        }
+        foreach ($xpath->query('./BLOCS_COMPETENCES/BLOC_COMPETENCES', $fiche) ?: [] as $bloc) {
+            $code = trim((string) $xpath->evaluate('string(./CODE)', $bloc));
+            if ($code === '') {
+                continue;
+            }
+            $data['blocs_detail'][] = [
+                'code' => $code,
+                'libelle' => trim((string) $xpath->evaluate('string(./LIBELLE)', $bloc)),
+                'activites' => trim((string) $xpath->evaluate('string(./ACTIVITES_VISEES)', $bloc)),
+                'competences' => trim((string) $xpath->evaluate('string(./LISTE_COMPETENCES)', $bloc)),
+                'modalites' => trim((string) $xpath->evaluate('string(./MODALITES_EVALUATION)', $bloc)),
+                'prerequis_entree' => trim((string) $xpath->evaluate('string(./PREREQUIS_ENTREE_FORMATION_BLOC)', $bloc)),
+                'prerequis_validation' => trim((string) $xpath->evaluate('string(./PREREQUIS_VALIDATION_BLOC)', $bloc)),
+            ];
+        }
+        $data['blocs'] = count($data['blocs_detail']);
+        return $data;
+    }
+
+    /**
+     * Ecrit la fiche si son empreinte XML a change.
+     * Retourne 'ecrite' (mise a jour faite), 'inchangee' (rien a faire) ou
+     * 'absente' (fiche hors socle CSV : l XML ne cree jamais de fiche).
+     */
+    private function enregistrer(array $fiche): string
+    {
+        $empreinte = $this->empreinte($fiche);
+        $sel = $this->pdo->prepare('SELECT xml_hash FROM rncp_certification WHERE numero_fiche = ?');
+        $sel->execute([$fiche['numero_fiche']]);
+        $existant = $sel->fetchColumn();
+        if ($existant === false) {
+            return 'absente';
+        }
+        if (is_string($existant) && $existant !== '' && hash_equals($existant, $empreinte)) {
+            return 'inchangee';
+        }
+
+        $up = $this->pdo->prepare('UPDATE rncp_certification SET etat_fiche = ?, objectifs_contexte = ?, activites_visees = ?, '
+            . 'capacites_attestees = ?, secteurs_activite = ?, type_emploi_accessibles = ?, reglementations_activites = ?, '
+            . 'niveau_maitrise = ?, duree_enregistrement_mois = ?, duree_validite_mois = ?, modalites_renouvellement = ?, '
+            . 'validation_partielle_perimetre = ?, prerequis_entree = ?, prerequis_validation = ?, date_publication = ?, '
+            . 'date_limite_delivrance = ?, lien_url_description = ?, xml_hash = ? WHERE numero_fiche = ?');
+        $up->execute([
+            $fiche['etat_fiche'], $fiche['objectifs'], $fiche['activites'], $fiche['capacites'], $fiche['secteurs'],
+            $fiche['emplois'], $fiche['reglementations'], $fiche['niveau_maitrise'],
+            $this->entier($fiche['duree_enregistrement']), $this->entier($fiche['duree_validite']),
+            $fiche['renouvellement'], $fiche['validation_perimetre'], $fiche['prerequis_entree'],
+            $fiche['prerequis_validation'], $this->date($fiche['date_publication']), $this->date($fiche['date_limite']),
+            $fiche['lien'], $empreinte, $fiche['numero_fiche'],
+        ]);
+
+        $bloc = $this->pdo->prepare('UPDATE rncp_bloc SET activites_visees = ?, liste_competences = ?, '
+            . 'prerequis_entree = ?, prerequis_validation = ?, xml_hash = ? WHERE numero_fiche = ? AND code = ?');
+        foreach ($fiche['blocs_detail'] as $detail) {
+            $bloc->execute([
+                $detail['activites'], $detail['competences'], $detail['prerequis_entree'], $detail['prerequis_validation'],
+                hash('sha256', json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: ''),
+                $fiche['numero_fiche'], $detail['code'],
+            ]);
+        }
+
+        $this->pdo->prepare('DELETE FROM rncp_idcc WHERE numero_fiche = ?')->execute([$fiche['numero_fiche']]);
+        $idcc = $this->pdo->prepare('INSERT IGNORE INTO rncp_idcc (numero_fiche, code, libelle) VALUES (?,?,?)');
+        foreach ($fiche['idcc'] as $ligne) {
+            $idcc->execute([$fiche['numero_fiche'], $ligne['code'], $ligne['libelle']]);
+        }
+
+        $this->pdo->prepare('DELETE FROM rncp_partenaire WHERE numero_fiche = ?')->execute([$fiche['numero_fiche']]);
+        $part = $this->pdo->prepare('INSERT IGNORE INTO rncp_partenaire (numero_fiche, nom, siret) VALUES (?,?,?)');
+        foreach ($fiche['partenaires'] as $ligne) {
+            $part->execute([$fiche['numero_fiche'], $ligne['nom'], $ligne['siret'] === '' ? null : $ligne['siret']]);
+        }
+        return 'ecrite';
+    }
+
+    /**
+     * Empreinte stable de tout ce que l XML ecrit pour une fiche : champs de la
+     * fiche, blocs, IDCC et partenaires. L ordre est neutralise par tri, sinon un
+     * simple changement d ordre dans le flux declencherait une reecriture.
+     */
+    private function empreinte(array $fiche): string
+    {
+        $canonique = [
+            'etat_fiche' => $fiche['etat_fiche'],
+            'objectifs' => $fiche['objectifs'],
+            'activites' => $fiche['activites'],
+            'capacites' => $fiche['capacites'],
+            'secteurs' => $fiche['secteurs'],
+            'emplois' => $fiche['emplois'],
+            'reglementations' => $fiche['reglementations'],
+            'niveau_maitrise' => $fiche['niveau_maitrise'],
+            'duree_enregistrement' => $fiche['duree_enregistrement'],
+            'duree_validite' => $fiche['duree_validite'],
+            'renouvellement' => $fiche['renouvellement'],
+            'validation_perimetre' => $fiche['validation_perimetre'],
+            'prerequis_entree' => $fiche['prerequis_entree'],
+            'prerequis_validation' => $fiche['prerequis_validation'],
+            'date_publication' => $fiche['date_publication'],
+            'date_limite' => $fiche['date_limite'],
+            'lien' => $fiche['lien'],
+        ];
+        $blocs = $fiche['blocs_detail'];
+        usort($blocs, static fn (array $a, array $b): int => strcmp((string) $a['code'], (string) $b['code']));
+        $idcc = $fiche['idcc'];
+        usort($idcc, static fn (array $a, array $b): int => strcmp((string) $a['code'], (string) $b['code']));
+        $partenaires = $fiche['partenaires'];
+        usort($partenaires, static fn (array $a, array $b): int => strcmp($a['nom'] . '|' . $a['siret'], $b['nom'] . '|' . $b['siret']));
+        $charge = json_encode(
+            ['fiche' => $canonique, 'blocs' => $blocs, 'idcc' => $idcc, 'partenaires' => $partenaires],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        return hash('sha256', is_string($charge) ? $charge : serialize($canonique));
+    }
+
+    /**
+     * Nombre de fiches de l archive, compte une fois puis memorise a cote du
+     * fichier : c est le vrai total affiche dans le journal et dans les mails.
+     */
+    private function totalFiches(string $xmlPath): int
+    {
+        $cache = $xmlPath . '.total';
+        if (is_file($cache)) {
+            $lu = (int) trim((string) file_get_contents($cache));
+            if ($lu > 0) {
+                return $lu;
+            }
+        }
+        $poignee = @fopen($xmlPath, 'rb');
+        if ($poignee === false) {
+            return 0;
+        }
+        $total = 0;
+        $reste = '';
+        while (!feof($poignee)) {
+            $bloc = fread($poignee, 4194304);
+            if ($bloc === false || $bloc === '') {
+                break;
+            }
+            $tampon = $reste . $bloc;
+            $total += substr_count($tampon, '<FICHE');
+            $reste = substr($tampon, -6);
+        }
+        fclose($poignee);
+        if ($total > 0) {
+            @file_put_contents($cache, (string) $total);
+        }
+        return $total;
+    }
+
+    private function entier(?string $valeur): ?int
+    {
+        return $valeur === null || $valeur === '' ? null : (int) $valeur;
+    }
+
+    private function date(?string $valeur): ?string
+    {
+        if ($valeur === null || $valeur === '') {
+            return null;
+        }
+        $d = DateTimeImmutable::createFromFormat('Y-m-d', substr($valeur, 0, 10));
+        return $d instanceof DateTimeImmutable ? $d->format('Y-m-d') : null;
+    }
+
+    private function startRun(string $sourceUrl, ?string $sourceDate, string $sha): int
+    {
+        $stmt = $this->pdo->prepare('INSERT INTO audit_import (source_kind, source_url, source_date, file_sha256, started_at, status) VALUES (?,?,?,?,NOW(),?)');
+        $stmt->execute(['rncp_xml', $sourceUrl === '' ? null : $sourceUrl, $sourceDate, $sha, 'running']);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    private function finishRun(int $runId, string $status, array $counts, ?string $message): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE audit_import SET finished_at = NOW(), status = ?, rows_read = ?, rows_written = ?, message = ? WHERE id = ?');
+        $stmt->execute([$status, $counts['fiches'] + $counts['ignorees'], $counts['fiches'], $message, $runId]);
+    }
+}
