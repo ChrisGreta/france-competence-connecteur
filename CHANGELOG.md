@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 7.44 — 17/12/2026
+- En-tete : pastille de version lue dans version.txt, placee a droite du nom de l application sur
+  fond bleu, visible aussi sur mobile.
+
 ## 7.43 — 17/12/2026
 - Déploiement : nouvelle entrée dans le menu Administration, page ?p=deploiement avec version,
   branche et commit, derniere mise a jour, prochain passage du cron et compte a rebours, puis la
