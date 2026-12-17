@@ -222,7 +222,7 @@ try {
             $stmt = Db::pdo($config['db'])->prepare('SELECT l.id, rc.numero AS reac, c.libelle AS rncp, l.methode, l.score '
                 . 'FROM reac_lien l JOIN reac_competence rc ON rc.id = l.reac_competence_id '
                 . 'JOIN rncp_competence c ON c.id = l.competence_id '
-                . 'WHERE l.valide = 0 AND c.numero_fiche = ? ORDER BY rc.numero');
+                . 'WHERE l.statut = \'attente\' AND c.numero_fiche = ? ORDER BY rc.numero');
             $stmt->execute([$numero]);
             $rows = $stmt->fetchAll();
             if ($rows === []) {
@@ -238,7 +238,7 @@ try {
             if ($id <= 0) {
                 throw new RuntimeException('Identifiant de lien attendu.');
             }
-            $stmt = Db::pdo($config['db'])->prepare('UPDATE reac_lien SET valide = 1, commentaire = ? WHERE id = ?');
+            $stmt = Db::pdo($config['db'])->prepare('UPDATE reac_lien SET valide = 1, statut = \'valide\', commentaire = ? WHERE id = ?');
             $stmt->execute([(string) ($options['comment'] ?? 'valide en CLI'), $id]);
             out($stmt->rowCount() === 1 ? 'Lien ' . $id . ' valide.' : 'Lien introuvable.');
             break;
