@@ -145,14 +145,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=certifications&msg=' . ($etat ? 'fav' : 'unfav'));
             exit;
         }
-        if ($action === 'valider_lien') {
-            $repository->validerLien((int) ($_POST['id'] ?? 0));
-            header('Location: index.php?p=liens&msg=valide');
-            exit;
-        }
-        if ($action === 'refuser_lien') {
-            $repository->refuserLien((int) ($_POST['id'] ?? 0));
-            header('Location: index.php?p=liens&msg=refuse');
+        if (in_array($action, ['valider_lien', 'refuser_lien', 'retablir_lien'], true)) {
+            $lien = (int) ($_POST['id'] ?? 0);
+            if ($action === 'valider_lien') {
+                $repository->validerLien($lien);
+            } elseif ($action === 'refuser_lien') {
+                $repository->refuserLien($lien);
+            } else {
+                $repository->retablirLien($lien);
+            }
+            $retour = (string) ($_POST['retour'] ?? 'attente');
+            if (!in_array($retour, ['attente', 'valide', 'refuse', 'tous'], true)) {
+                $retour = 'attente';
+            }
+            header('Location: index.php?p=liens&s=' . $retour . '&msg=' . $action);
             exit;
         }
         if ($action === 'reac_upload' && $target !== '') {
@@ -356,7 +362,7 @@ if ($page === 'dashboard') {
         'q' => trim((string) ($_GET['q'] ?? '')),
         'code' => trim((string) ($_GET['code'] ?? '')),
         'niveau' => trim((string) ($_GET['niveau'] ?? '')),
-        'etat' => trim((string) ($_GET['etat'] ?? '')),
+        'etat' => array_key_exists('etat', $_GET) ? trim((string) $_GET['etat']) : 'ACTIVE',
         'certificateur' => trim((string) ($_GET['certificateur'] ?? '')),
         'reac' => trim((string) ($_GET['reac'] ?? '')),
         'inactives' => isset($_GET['inactives']),
@@ -376,7 +382,7 @@ if ($page === 'dashboard') {
         $selected = $filters['niveau'] === (string) $niveau ? ' selected' : '';
         echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($niveau) . '</option>';
     }
-    echo '</select><select name="etat"><option value="">Tous états</option>';
+    echo '</select><select name="etat"><option value=""' . ($filters['etat'] === '' ? ' selected' : '') . '>Tous états</option>';
     foreach (['ACTIVE' => 'Actives', 'INACTIVE' => 'Inactives'] as $value => $label) {
         $selected = $filters['etat'] === $value ? ' selected' : '';
         echo '<option value="' . $value . '"' . $selected . '>' . $label . '</option>';
@@ -721,24 +727,61 @@ if ($page === 'dashboard') {
 
 } elseif ($page === 'liens') {
     $numero = trim((string) ($_GET['n'] ?? ''));
-    $liens = $repository->liensAValider($numero === '' ? null : $numero);
-    echo '<h1>Liens REAC à valider</h1>';
-    echo '<form class="filters" method="get"><input type="hidden" name="p" value="liens">'
-        . '<input name="n" placeholder="Code fiche" value="' . View::e($numero) . '"><button type="submit">Filtrer</button></form>';
-    echo '<p class="muted">' . count($liens) . ' proposition(s). Un lien validé devient exploitable ; un lien refusé est supprimé.</p>';
-    echo '<table><thead><tr><th>Fiche</th><th>Bloc</th><th>Compétence RNCP</th><th>Compétence REAC</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
-    foreach ($liens as $lien) {
-        echo '<tr><td>' . View::e($lien['numero_fiche']) . '</td><td>' . View::e($lien['bloc_code']) . '</td>'
-            . '<td>' . View::e($lien['competence_rncp']) . '</td>'
-            . '<td>n°' . (int) $lien['numero_reac'] . ' ' . View::e($lien['competence_reac']) . '</td>'
-            . '<td>' . View::e($lien['methode']) . '</td><td>' . View::e((string) $lien['score']) . '</td>'
-            . '<td style="white-space:nowrap"><form method="post" style="display:inline">' . View::csrfField($csrf)
-            . '<input type="hidden" name="action" value="valider_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
-            . '<button class="small">Valider</button></form> <form method="post" style="display:inline">' . View::csrfField($csrf)
-            . '<input type="hidden" name="action" value="refuser_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
-            . '<button class="small danger">Refuser</button></form></td></tr>';
+    $statut = (string) ($_GET['s'] ?? 'attente');
+    if (!in_array($statut, ['attente', 'valide', 'refuse', 'tous'], true)) {
+        $statut = 'attente';
     }
-    echo '</tbody></table>';
+    $liens = $repository->liensParStatut($numero === '' ? null : $numero, $statut);
+    $compteurs = $repository->compteLiens();
+    $titres = [
+        'attente' => 'Liens REAC à valider',
+        'valide' => 'Liens REAC validés',
+        'refuse' => 'Liens REAC refusés',
+        'tous' => 'Tous les liens REAC',
+    ];
+    echo '<h1>' . View::e($titres[$statut]) . '</h1>';
+    echo '<form class="filters" method="get"><input type="hidden" name="p" value="liens">'
+        . '<input name="n" placeholder="Code fiche" value="' . View::e($numero) . '"><select name="s" onchange="this.form.submit()">';
+    foreach (['attente' => 'En attente', 'valide' => 'Validés', 'refuse' => 'Refusés', 'tous' => 'Tous'] as $valeur => $libelle) {
+        $nombre = $valeur === 'tous' ? array_sum($compteurs) : (int) ($compteurs[$valeur] ?? 0);
+        echo '<option value="' . $valeur . '"' . ($statut === $valeur ? ' selected' : '') . '>' . $libelle . ' (' . $nombre . ')</option>';
+    }
+    echo '</select><button type="submit">Filtrer</button></form>';
+    echo '<p class="muted">' . count($liens) . ' ligne(s) affichée(s) · ' . (int) $compteurs['attente'] . ' en attente · '
+        . (int) $compteurs['valide'] . ' validé(s) · ' . (int) $compteurs['refuse'] . ' refusé(s).</p>';
+    if ($liens === []) {
+        echo '<p class="muted">Aucun lien dans cet état. Pour en proposer : <code>php bin/rncp.php link:auto CODE</code>.</p>';
+    } else {
+        echo '<table><thead><tr><th>Fiche</th><th>Bloc</th><th>Compétence RNCP</th><th>Compétence REAC</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
+        foreach ($liens as $lien) {
+            $identifiant = (int) $lien['id'];
+            echo '<tr><td>' . View::e($lien['numero_fiche']) . '</td><td>' . View::e($lien['bloc_code']) . '</td>'
+                . '<td>' . View::e($lien['competence_rncp']) . '</td>'
+                . '<td>n°' . (int) $lien['numero_reac'] . ' ' . View::e($lien['competence_reac']) . '</td>'
+                . '<td>' . View::e($lien['methode']) . '</td><td>' . View::e((string) $lien['score']) . '</td>'
+                . '<td style="white-space:nowrap">';
+            $boutons = [];
+            if ($lien['statut'] === 'valide') {
+                $boutons[] = ['retablir_lien', 'Annuler la validation', ''];
+            } elseif ($lien['statut'] === 'refuse') {
+                $boutons[] = ['retablir_lien', 'Rétablir', ''];
+                $boutons[] = ['valider_lien', 'Valider', ''];
+            } else {
+                $boutons[] = ['valider_lien', 'Valider', ''];
+                $boutons[] = ['refuser_lien', 'Refuser', 'danger'];
+            }
+            foreach ($boutons as [$actionBouton, $libelleBouton, $classeBouton]) {
+                echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="' . $actionBouton . '">'
+                    . '<input type="hidden" name="id" value="' . $identifiant . '">'
+                    . '<input type="hidden" name="retour" value="' . View::e($statut) . '">'
+                    . '<button class="small' . ($classeBouton === '' ? '' : ' ' . $classeBouton) . '">' . $libelleBouton . '</button></form> ';
+            }
+            echo '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+
 } elseif ($page === 'etiquettes') {
     $propositions = $repository->propositions();
     echo '<h1>Étiquettes proposées</h1>';
