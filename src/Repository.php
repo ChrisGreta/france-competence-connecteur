@@ -97,7 +97,7 @@ final class Repository
         $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.id AS bloc_id, b.code AS bloc_code, b.ordre AS bloc_ordre, '
             . 'l.valide, l.methode, l.score, rc.id AS reac_id, rc.numero AS reac_numero, rc.description, rc.contexte '
             . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
-            . 'LEFT JOIN reac_lien l ON l.competence_id = c.id  '
+            . 'LEFT JOIN reac_lien l ON l.competence_id = c.id AND l.statut <> \'refuse\' '
             . 'LEFT JOIN reac_competence rc ON rc.id = l.reac_competence_id '
             . 'WHERE c.numero_fiche = ? ORDER BY b.code, c.ordre');
         $comp->execute([$numero]);
@@ -165,8 +165,9 @@ final class Repository
             'blocs' => (int) $this->pdo->query('SELECT COUNT(*) FROM rncp_bloc')->fetchColumn(),
             'competences' => (int) $this->pdo->query('SELECT COUNT(*) FROM rncp_competence')->fetchColumn(),
             'reac_documents' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_document')->fetchColumn(),
-            'liens_valides' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_lien WHERE valide = 1')->fetchColumn(),
-            'liens_a_valider' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_lien WHERE valide = 0')->fetchColumn(),
+            'liens_valides' => (int) $this->pdo->query("SELECT COUNT(*) FROM reac_lien WHERE statut = 'valide'")->fetchColumn(),
+            'liens_a_valider' => (int) $this->pdo->query("SELECT COUNT(*) FROM reac_lien WHERE statut = 'attente'")->fetchColumn(),
+            'liens_refuses' => (int) $this->pdo->query("SELECT COUNT(*) FROM reac_lien WHERE statut = 'refuse'")->fetchColumn(),
             'anomalies_ouvertes' => (int) $this->pdo->query('SELECT COUNT(*) FROM audit_anomalie WHERE resolue_le IS NULL')->fetchColumn(),
             'dernier_import' => $this->pdo->query('SELECT source_kind, started_at, status FROM audit_import ORDER BY id DESC LIMIT 1')->fetch(),
         ];
@@ -258,14 +259,19 @@ final class Repository
         return $stmt->fetchAll();
     }
 
-    public function liensAValider(?string $numero = null, int $limit = 200): array
+    /** @param string $statut attente|valide|refuse|tous */
+    public function liensParStatut(?string $numero = null, string $statut = 'attente', int $limit = 300): array
     {
-        $sql = 'SELECT l.id, l.methode, l.score, l.cree_le, c.numero_fiche, c.libelle AS competence_rncp, '
+        $sql = 'SELECT l.id, l.methode, l.score, l.statut, l.commentaire, l.cree_le, c.numero_fiche, c.libelle AS competence_rncp, '
             . 'b.code AS bloc_code, rc.numero AS numero_reac, rc.libelle AS competence_reac '
             . 'FROM reac_lien l JOIN rncp_competence c ON c.id = l.competence_id '
             . 'JOIN rncp_bloc b ON b.id = c.bloc_id JOIN reac_competence rc ON rc.id = l.reac_competence_id '
-            . 'WHERE l.valide = 0';
+            . 'WHERE 1=1';
         $params = [];
+        if (in_array($statut, ['attente', 'valide', 'refuse'], true)) {
+            $sql .= ' AND l.statut = ?';
+            $params[] = $statut;
+        }
         if ($numero !== null && $numero !== '') {
             $sql .= ' AND c.numero_fiche = ?';
             $params[] = $numero;
@@ -276,16 +282,33 @@ final class Repository
         return $stmt->fetchAll();
     }
 
+    /** @return array{attente:int, valide:int, refuse:int} */
+    public function compteLiens(): array
+    {
+        $compteurs = ['attente' => 0, 'valide' => 0, 'refuse' => 0];
+        $rows = $this->pdo->query('SELECT statut, COUNT(*) AS nb FROM reac_lien GROUP BY statut')->fetchAll();
+        foreach ($rows as $row) {
+            $compteurs[(string) $row['statut']] = (int) $row['nb'];
+        }
+        return $compteurs;
+    }
+
     public function validerLien(int $lienId): void
     {
-        $stmt = $this->pdo->prepare('UPDATE reac_lien SET valide = 1, commentaire = ? WHERE id = ?');
+        $stmt = $this->pdo->prepare("UPDATE reac_lien SET valide = 1, statut = 'valide', commentaire = ? WHERE id = ?");
         $stmt->execute(['validé depuis le backoffice', $lienId]);
     }
 
     public function refuserLien(int $lienId): void
     {
-        $stmt = $this->pdo->prepare('DELETE FROM reac_lien WHERE id = ? AND valide = 0');
-        $stmt->execute([$lienId]);
+        $stmt = $this->pdo->prepare("UPDATE reac_lien SET valide = 0, statut = 'refuse', commentaire = ? WHERE id = ?");
+        $stmt->execute(['refusé depuis le backoffice', $lienId]);
+    }
+
+    public function retablirLien(int $lienId): void
+    {
+        $stmt = $this->pdo->prepare("UPDATE reac_lien SET valide = 0, statut = 'attente', commentaire = ? WHERE id = ?");
+        $stmt->execute(['remis en attente depuis le backoffice', $lienId]);
     }
 
     public function propositions(int $limit = 100): array
