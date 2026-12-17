@@ -319,6 +319,57 @@ final class Etiquettes
     }
 
     /** Fiches proposees dans le selecteur : favoris d abord, sinon les actives. */
+    /**
+     * La simulation n est ouverte que sur une fiche favorite dont le REAC est charge
+     * et dont tous les liens REAC ont ete valides.
+     *
+     * @return array{favori: bool, reac: int, competences: int, nonvalides: int, pret: bool, motifs: array<int, string>}
+     */
+    public function preparation(string $numero): array
+    {
+        $favori = $this->pdo->prepare('SELECT COUNT(*) FROM bo_favori WHERE numero_fiche = ?');
+        $favori->execute([$numero]);
+        $estFavori = (int) $favori->fetchColumn() > 0;
+
+        $reac = $this->pdo->prepare('SELECT COUNT(*) FROM reac_document WHERE numero_fiche = ?');
+        $reac->execute([$numero]);
+        $nbReac = (int) $reac->fetchColumn();
+
+        $competences = $this->pdo->prepare('SELECT COUNT(*) FROM rncp_competence WHERE numero_fiche = ?');
+        $competences->execute([$numero]);
+        $nbCompetences = (int) $competences->fetchColumn();
+
+        $colonneStatut = $this->pdo->query(\'SHOW COLUMNS FROM reac_lien LIKE \'statut\'\')->fetchAll();
+        $filtre = $colonneStatut === [] ? \'l.valide = 0\' : \'l.statut <> \'valide\'\';
+        $liens = $this->pdo->prepare(\'SELECT COUNT(*) FROM reac_lien l JOIN rncp_competence c ON c.id = l.competence_id \'
+            . \'WHERE c.numero_fiche = ? AND \' . $filtre);
+        $liens->execute([$numero]);
+        $nbNonValides = (int) $liens->fetchColumn();
+
+        $motifs = [];
+        if (!$estFavori) {
+            $motifs[] = \'la fiche n est pas dans les favoris\';
+        }
+        if ($nbReac === 0) {
+            $motifs[] = \'le REAC n est pas importé\';
+        }
+        if ($nbReac > 0 && $nbCompetences === 0) {
+            $motifs[] = \'aucune compétence n est chargée depuis le REAC (commande rncp:competences)\';
+        }
+        if ($nbNonValides > 0) {
+            $motifs[] = $nbNonValides . \' lien(s) REAC restent à valider dans l onglet Liens REAC\';
+        }
+
+        return [
+            \'favori\' => $estFavori,
+            \'reac\' => $nbReac,
+            \'competences\' => $nbCompetences,
+            \'nonvalides\' => $nbNonValides,
+            \'pret\' => $motifs === [],
+            \'motifs\' => $motifs,
+        ];
+    }
+
     /** Le calcul de volume ne porte que sur les fiches favorites. */
     public function fichesVolume(int $limite = 60): array
     {
