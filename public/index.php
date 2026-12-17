@@ -231,30 +231,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $telechargement = $source->download($target, (string) $config['paths']['tmp']);
                 $importer = new ReacImporter(Db::pdo($config['db']), $config, new ReacParser());
                 $resultat = $importer->importPdf($telechargement['path'], $target, 'url', $telechargement['url']);
-                $noteReac = '';
                 if ((int) ($resultat['competences'] ?? 0) === 0) {
-                    $listeAttestees = $source->competencesPage($target);
-                    if ($listeAttestees !== []) {
-                        $synthese = '';
-                        foreach ($listeAttestees as $rang => $libelleCompetence) {
-                            $synthese .= 'FICHE COMPÉTENCE PROFESSIONNELLE N° ' . ($rang + 1) . "\n"
-                                . $libelleCompetence . "\n"
-                                . 'Description de la compétence' . "\n"
-                                . $libelleCompetence . "\n\n";
-                        }
-                        $cheminSynthese = rtrim((string) $config['paths']['tmp'], '/') . '/' . $target
-                            . '/synthese-' . date('YmdHis') . '.txt';
-                        if (file_put_contents($cheminSynthese, $synthese) !== false) {
-                            $resultat = $importer->importText($cheminSynthese, $target, 'url', $telechargement['url']);
-                            @unlink($cheminSynthese);
-                            $noteReac = ' · format référentiel : compétences lues sur France Compétences, critères non extractibles du PDF';
-                        }
-                    }
+                    throw new RuntimeException('Ce PDF n\'est pas un REAC au format classique (fiches compétences numérotées). Le connecteur n\'accepte que ce format : déposez un REAC classique ou utilisez la saisie assistée.');
                 }
-                if ((int) ($resultat['competences'] ?? 0) === 0) {
-                    throw new RuntimeException('Référentiel en tableau non découpable : compétences attestées introuvables sur la page publique. Déposer le PDF à la main.');
-                }
-                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'REAC téléchargé et importé : ' . $resultat['competences'] . ' compétences' . $noteReac . '.'];
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'REAC téléchargé et importé : ' . $resultat['competences'] . ' compétences.'];
             } catch (Throwable $e) {
                 $_SESSION['flash'] = ['type' => 'err', 'text' => 'Téléchargement REAC impossible : ' . $e->getMessage() . ' — importer le PDF à la main.'];
             }
