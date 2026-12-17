@@ -238,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             } catch (Throwable $e) {
                 $_SESSION['flash'] = ['type' => 'err', 'text' => 'Migration impossible : ' . $e->getMessage()];
             }
-            header('Location: index.php?p=maj');
+            header('Location: index.php?p=' . (($_POST['retour'] ?? '') === 'etiquettes' ? 'etiquettes' : 'maj'));
             exit;
         }
         if ($action === 'maj_preparer') {
@@ -869,9 +869,27 @@ if ($page === 'dashboard') {
     if (!$schemaEtiquettes) {
         echo '<h1>Étiquettes et secteurs</h1>';
         echo '<div class="err">Le schéma des étiquettes n est pas installé sur cette base : les tables '
-            . 'ref_secteur, ref_etiquette_secteur et ref_lexique manquent. Ouvrez '
-            . '<a href="install.php">install.php</a> une fois, laissez-le appliquer les schémas 008 et 009, '
-            . 'puis rechargez cette page.</div>';
+            . 'ref_secteur, ref_etiquette_secteur et ref_lexique manquent. Les migrations s appliquent '
+            . 'automatiquement a chaque page ; si elles echouent, le motif est affiche ci-dessous.</div>';
+        try {
+            $migrationsGarde = new Migrations(Db::pdo($config['db']), (string) ($config['paths']['schema'] ?? dirname(__DIR__) . '/schema'));
+            $enAttenteGarde = $migrationsGarde->enAttente();
+            if (Migrations::$derniereErreur !== '') {
+                echo '<div class="err">Derniere erreur de migration : ' . View::e(Migrations::$derniereErreur) . '</div>';
+            }
+            if ($enAttenteGarde !== []) {
+                echo '<p class="muted">Scripts en attente : ' . View::e(implode(', ', array_column($enAttenteGarde, 'fichier'))) . '</p>';
+            } else {
+                echo '<p class="muted">Aucun script de schéma en attente : la base devrait contenir les tables. '
+                    . 'Verifier le dossier schema/ present sur le serveur.</p>';
+            }
+        } catch (Throwable $e) {
+            echo '<div class="err">Etat des migrations illisible : ' . View::e($e->getMessage()) . '</div>';
+        }
+        echo '<form method="post" class="filters">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="migration_appliquer">'
+            . '<input type="hidden" name="retour" value="etiquettes">'
+            . '<button>Appliquer les migrations en attente</button></form>';
     } else {
     $onglet = (string) ($_GET['onglet'] ?? 'etiquettes');
     $secteurFiltre = (int) ($_GET['secteur'] ?? 0);
