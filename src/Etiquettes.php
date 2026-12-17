@@ -331,42 +331,93 @@ final class Etiquettes
         $favori->execute([$numero]);
         $estFavori = (int) $favori->fetchColumn() > 0;
 
-        $reac = $this->pdo->prepare('SELECT COUNT(*) FROM reac_document WHERE numero_fiche = ? OR code_titre = ?');
-        $reac->execute([$numero, $numero]);
-        $nbReac = (int) $reac->fetchColumn();
+        $etatReac = $this->etatReac($numero);
 
         $competences = $this->pdo->prepare('SELECT COUNT(*) FROM rncp_competence WHERE numero_fiche = ?');
         $competences->execute([$numero]);
         $nbCompetences = (int) $competences->fetchColumn();
 
-        $colonneStatut = $this->pdo->query(\'SHOW COLUMNS FROM reac_lien LIKE \'statut\'\')->fetchAll();
-        $filtre = $colonneStatut === [] ? \'l.valide = 0\' : \'l.statut <> \'valide\'\';
-        $liens = $this->pdo->prepare(\'SELECT COUNT(*) FROM reac_lien l JOIN rncp_competence c ON c.id = l.competence_id \'
-            . \'WHERE c.numero_fiche = ? AND \' . $filtre);
+        $colonneStatut = $this->pdo->query("SHOW COLUMNS FROM reac_lien LIKE 'statut'")->fetchAll();
+        $filtre = $colonneStatut === [] ? 'l.valide = 0' : "l.statut <> 'valide'";
+        $liens = $this->pdo->prepare('SELECT COUNT(*) FROM reac_lien l JOIN rncp_competence c ON c.id = l.competence_id '
+            . 'WHERE c.numero_fiche = ? AND ' . $filtre);
         $liens->execute([$numero]);
         $nbNonValides = (int) $liens->fetchColumn();
 
         $motifs = [];
         if (!$estFavori) {
-            $motifs[] = \'la fiche n est pas dans les favoris\';
+            $motifs[] = 'la fiche n est pas dans les favoris';
         }
-        if ($nbReac === 0) {
-            $motifs[] = \'le REAC n est pas importé\';
+        if (!$etatReac['fichier']) {
+            $motifs[] = 'le fichier REAC est absent de tmp/' . $numero . '/reac.pdf';
         }
-        if ($nbReac > 0 && $nbCompetences === 0) {
-            $motifs[] = \'aucune compétence n est chargée depuis le REAC (commande rncp:competences)\';
+        if (!$etatReac['donnees']) {
+            $motifs[] = $etatReac['document'] === null
+                ? 'aucun document REAC n est charge en base'
+                : 'les donnees du REAC sont incompletes en base (competences, criteres, savoir-faire)';
+        }
+        if ($nbCompetences === 0) {
+            $motifs[] = 'aucune competence n est chargee depuis le REAC (commande rncp:competences)';
         }
         if ($nbNonValides > 0) {
-            $motifs[] = $nbNonValides . \' lien(s) REAC restent à valider dans l onglet Liens REAC\';
+            $motifs[] = $nbNonValides . ' lien(s) REAC restent a valider dans l onglet Liens REAC';
         }
 
         return [
-            \'favori\' => $estFavori,
-            \'reac\' => $nbReac,
-            \'competences\' => $nbCompetences,
-            \'nonvalides\' => $nbNonValides,
-            \'pret\' => $motifs === [],
-            \'motifs\' => $motifs,
+            'favori' => $estFavori,
+            'reac' => $etatReac['complet'] ? 1 : 0,
+            'reac_fichier' => $etatReac['fichier'],
+            'reac_donnees' => $etatReac['donnees'],
+            'reac_competences' => $etatReac['competences'],
+            'competences' => $nbCompetences,
+            'nonvalides' => $nbNonValides,
+            'pret' => $motifs === [],
+            'motifs' => $motifs,
+        ];
+    }
+
+    /** Double condition de validation de l import REAC : fichier et donnees. */
+    private function etatReac(string $numero): array
+    {
+        $doc = $this->pdo->prepare('SELECT id, fichier FROM reac_document WHERE numero_fiche = ? OR code_titre = ? ORDER BY id DESC LIMIT 1');
+        $doc->execute([$numero, $numero]);
+        $document = $doc->fetch() ?: null;
+        $competences = 0;
+        $criteres = 0;
+        $savoirFaire = 0;
+        if ($document !== null) {
+            $cnt = $this->pdo->prepare('SELECT '
+                . '(SELECT COUNT(*) FROM reac_competence WHERE reac_document_id = ?) AS competences, '
+                . '(SELECT COUNT(*) FROM reac_critere x JOIN reac_competence c ON c.id = x.reac_competence_id WHERE c.reac_document_id = ?) AS criteres, '
+                . '(SELECT COUNT(*) FROM reac_savoir_faire x JOIN reac_competence c ON c.id = x.reac_competence_id WHERE c.reac_document_id = ?) AS sf');
+            $cnt->execute([(int) $document['id'], (int) $document['id'], (int) $document['id']]);
+            $ligne = $cnt->fetch() ?: [];
+            $competences = (int) ($ligne['competences'] ?? 0);
+            $criteres = (int) ($ligne['criteres'] ?? 0);
+            $savoirFaire = (int) ($ligne['sf'] ?? 0);
+        }
+        $baseTmp = dirname(__DIR__) . '/tmp';
+        $candidats = [];
+        if ($document !== null && (string) $document['fichier'] !== '') {
+            $candidats[] = $baseTmp . '/' . ltrim((string) $document['fichier'], '/');
+        }
+        foreach (['pdf', 'txt'] as $extension) {
+            $candidats[] = $baseTmp . '/' . $numero . '/reac.' . $extension;
+        }
+        $present = false;
+        foreach ($candidats as $candidat) {
+            if (is_file($candidat) && (int) filesize($candidat) > 0) {
+                $present = true;
+                break;
+            }
+        }
+        $donnees = $document !== null && $competences > 0 && $criteres > 0 && $savoirFaire > 0;
+        return [
+            'document' => $document,
+            'fichier' => $present,
+            'donnees' => $donnees,
+            'complet' => $present && $donnees,
+            'competences' => $competences,
         ];
     }
 
