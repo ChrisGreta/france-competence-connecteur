@@ -1,5 +1,14 @@
+# Configuration locale (mot de passe base + cle backoffice)
 config.php
+config.local.php
+
+# Journaux et fichiers d execution
 *.log
 tmp/cron.lock
 tmp/updates/
-config.local.php
+tmp/xml-*/
+tmp/export-fiches-*.zip
+
+# Systeme
+.DS_Store
+Thumbs.db

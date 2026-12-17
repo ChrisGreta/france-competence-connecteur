@@ -84,27 +84,25 @@ La page import.php propose la case « compléter par l'export XML », cochée pa
 Le schéma correspondant est dans schema/004_xml.sql ; l'installateur rejoue désormais tous
 les scripts à chaque appel, ce qui crée les colonnes ajoutées par un correctif.
 
-## 2 ter. Traitement quotidien par cron
+## 2 ter. Traitement séquentiel par cron
 
-L'export XML complet a été mesuré à moins de quatre minutes pour 26 000 fiches en ligne de
-commande : il n'a pas besoin d'être découpé. La commande rncp:poursuite charge le socle CSV
-s'il manque, puis traite toute l'archive XML dans la même exécution.
+L'export XML demande 30 à 60 minutes : trop long pour une requête web. La commande
+rncp:poursuite enchaîne les étapes et rend la main après chaque tranche.
 
-    php bin/rncp.php rncp:poursuite
+    php bin/rncp.php rncp:poursuite --limite=4000
 
-À chaque fiche, une empreinte `xml_hash` couvre les champs, les blocs, les IDCC et les
-partenaires : seules les fiches modifiées sont réécrites, les autres sont comptées
-« inchangees ». La position est notée dans audit_curseur, et une nouvelle archive
-(empreinte SHA-256 différente) remet le curseur à zéro. Un verrou (tmp/cron.lock) empêche
-deux exécutions simultanées.
+Comportement à chaque appel : si le CSV du jour n'est pas encore chargé, il l'importe et
+s'arrête ; sinon il traite les 4000 fiches XML suivantes et enregistre sa position dans
+audit_curseur. Quand toutes les fiches sont passées, les appels suivants ne font rien
+jusqu'à ce qu'une nouvelle archive paraisse (l'empreinte SHA-256 remet le curseur à zéro).
+Un verrou (tmp/cron.lock) empêche deux exécutions simultanées.
 
-Cron conseillé, une fois par jour à 4 h — l'export de France Compétences est publié vers
-3 h 01, heure de Paris :
+Cron conseillé, toutes les dix minutes :
 
-    0 4 * * * /usr/local/bin/php /home/dstj2742/app.skills4ai.eu/rncp-tampon/bin/rncp.php rncp:poursuite >> /home/dstj2742/app.skills4ai.eu/rncp-tampon/tmp/cron.log 2>&1
+    */10 * * * * /usr/local/bin/php /home/dstj2742/app.skills4ai.eu/rncp-tampon/bin/rncp.php rncp:poursuite --limite=4000 >> /home/dstj2742/app.skills4ai.eu/rncp-tampon/tmp/cron.log 2>&1
 
-Pour étaler le travail, `--limite=5000` borne chaque passage ; il faut alors plusieurs
-appels, par exemple toutes les dix minutes.
+Le traitement complet s'étale alors sur environ une heure et demie, sans limite de temps
+par execution. Pour ne rafraîchir qu'une fois par semaine, restreindre le cron au dimanche :
 
 ### Suivre l'avancement
 

@@ -32,10 +32,15 @@ final class Repository
             $where[] = 'EXISTS (SELECT 1 FROM rncp_certification_certificateur cc WHERE cc.numero_fiche = c.numero_fiche AND cc.siret = ?)';
             $params[] = (string) $filters['certificateur'];
         }
+        if (($filters['reac'] ?? '') === 'oui') {
+            $where[] = 'EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel"))';
+        } elseif (($filters['reac'] ?? '') === 'non') {
+            $where[] = 'NOT EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel"))';
+        }
         $sql = 'SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, c.type_enregistrement, c.date_fin_enregistrement, c.disparue, '
             . '(SELECT COUNT(*) FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche) AS nb_blocs, '
             . '(SELECT COUNT(*) FROM rncp_competence k WHERE k.numero_fiche = c.numero_fiche) AS nb_competences, '
-            . '(SELECT GROUP_CONCAT(ct.nom SEPARATOR " / ") FROM rncp_certification_certificateur cc '
+            . '(SELECT GROUP_CONCAT(DISTINCT ct.nom SEPARATOR " / ") FROM rncp_certification_certificateur cc '
             . 'JOIN rncp_certificateur ct ON ct.siret = cc.siret WHERE cc.numero_fiche = c.numero_fiche) AS certificateurs, '
             . 'EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel")) AS reac '
             . 'FROM rncp_certification c WHERE ' . implode(' AND ', $where)
@@ -85,16 +90,16 @@ final class Repository
         if ($fiche === false) {
             return null;
         }
-        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY ordre');
+        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY code');
         $blocs->execute([$numero]);
         $fiche['blocs'] = $blocs->fetchAll();
 
-        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.code AS bloc_code, b.ordre AS bloc_ordre, '
+        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.id AS bloc_id, b.code AS bloc_code, b.ordre AS bloc_ordre, '
             . 'l.valide, l.methode, l.score, rc.id AS reac_id, rc.numero AS reac_numero, rc.description, rc.contexte '
             . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
-            . 'LEFT JOIN reac_lien l ON l.competence_id = c.id AND l.valide = 1 '
+            . 'LEFT JOIN reac_lien l ON l.competence_id = c.id  '
             . 'LEFT JOIN reac_competence rc ON rc.id = l.reac_competence_id '
-            . 'WHERE c.numero_fiche = ? ORDER BY b.ordre, c.ordre');
+            . 'WHERE c.numero_fiche = ? ORDER BY b.code, c.ordre');
         $comp->execute([$numero]);
         $competences = $comp->fetchAll();
 
@@ -202,11 +207,39 @@ final class Repository
 
     public function favoris(int $utilisateurId): array
     {
-        $stmt = $this->pdo->prepare('SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, f.cree_le '
+        $stmt = $this->pdo->prepare('SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, f.cree_le, '
+            . 'EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel")) AS reac '
             . 'FROM bo_favori f JOIN rncp_certification c ON c.numero_fiche = f.numero_fiche '
             . 'WHERE f.utilisateur_id = ? ORDER BY f.cree_le DESC');
         $stmt->execute([$utilisateurId]);
         return $stmt->fetchAll();
+    }
+
+
+    /** Toutes les competences du dernier REAC importe, avec leurs items. */
+    public function reacComplet(string $numero): array
+    {
+        $doc = $this->pdo->prepare('SELECT id, source_kind, fichier, created_at FROM reac_document WHERE numero_fiche = ? ORDER BY id DESC LIMIT 1');
+        $doc->execute([$numero]);
+        $document = $doc->fetch();
+        if ($document === false) {
+            return ['document' => null, 'competences' => []];
+        }
+        $comp = $this->pdo->prepare('SELECT id, numero, libelle, description, contexte FROM reac_competence WHERE reac_document_id = ? ORDER BY numero');
+        $comp->execute([(int) $document['id']]);
+        $competences = $comp->fetchAll();
+        $crit = $this->pdo->prepare('SELECT libelle FROM reac_critere WHERE reac_competence_id = ? ORDER BY ordre');
+        $sf = $this->pdo->prepare('SELECT libelle FROM reac_savoir_faire WHERE reac_competence_id = ? ORDER BY ordre');
+        $sav = $this->pdo->prepare('SELECT libelle FROM reac_savoir WHERE reac_competence_id = ? ORDER BY ordre');
+        foreach ($competences as $i => $competence) {
+            $crit->execute([(int) $competence['id']]);
+            $sf->execute([(int) $competence['id']]);
+            $sav->execute([(int) $competence['id']]);
+            $competences[$i]['criteres'] = $crit->fetchAll(PDO::FETCH_COLUMN);
+            $competences[$i]['savoir_faire'] = $sf->fetchAll(PDO::FETCH_COLUMN);
+            $competences[$i]['savoirs'] = $sav->fetchAll(PDO::FETCH_COLUMN);
+        }
+        return ['document' => $document, 'competences' => $competences];
     }
 
     public function imports(int $limit = 20): array
@@ -282,13 +315,13 @@ final class Repository
         if ($fiche === false) {
             return null;
         }
-        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY ordre');
+        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY code');
         $blocs->execute([$numero]);
         $fiche['blocs'] = $blocs->fetchAll();
 
-        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.code AS bloc_code, b.ordre AS bloc_ordre '
+        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.id AS bloc_id, b.code AS bloc_code, b.ordre AS bloc_ordre '
             . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
-            . 'WHERE c.numero_fiche = ? ORDER BY b.ordre, c.ordre');
+            . 'WHERE c.numero_fiche = ? ORDER BY b.code, c.ordre');
         $comp->execute([$numero]);
         $competences = $comp->fetchAll();
 
@@ -317,6 +350,17 @@ final class Repository
             }
         }
         $fiche['competences'] = $competences;
+        $complet = null;
+        try {
+            $complet = $this->fiche($numero);
+        } catch (Throwable $erreurIdentite) {
+            $fiche['erreur_identite'] = $erreurIdentite->getMessage();
+        }
+        if ($complet !== null) {
+            foreach (['certificateurs', 'rome', 'nsf', 'formacode', 'voies', 'correspondances', 'reac_documents', 'idcc', 'partenaires'] as $cleIdentite) {
+                $fiche[$cleIdentite] = $complet[$cleIdentite] ?? [];
+            }
+        }
         return $fiche;
     }
 

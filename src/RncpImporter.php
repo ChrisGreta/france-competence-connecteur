@@ -499,4 +499,53 @@ final class RncpImporter
     {
         return $value === '' ? null : (int) $value;
     }
+
+    /**
+     * Reconstruit rncp_competence a partir du texte LISTE_COMPETENCES des blocs.
+     * Necessaire car l export CSV ne contient aucune competence : un reimport du
+     * socle vide la table, seul l XML remplit le texte des blocs.
+     */
+    public function reconstruireCompetences(?string $numeroFiche = null): array
+    {
+        $sql = 'SELECT id, numero_fiche, code, liste_competences FROM rncp_bloc';
+        $params = [];
+        if ($numeroFiche !== null && $numeroFiche !== '') {
+            $sql .= ' WHERE numero_fiche = ?';
+            $params[] = $numeroFiche;
+        }
+        $sql .= ' ORDER BY numero_fiche, code';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $blocs = $stmt->fetchAll();
+
+        $insert = $this->pdo->prepare('INSERT INTO rncp_competence (numero_fiche, bloc_id, ordre, libelle) VALUES (?,?,?,?) '
+            . 'ON DUPLICATE KEY UPDATE libelle = VALUES(libelle), disparue = 0');
+        $masque = $this->pdo->prepare('UPDATE rncp_competence SET disparue = 1 WHERE numero_fiche = ? AND bloc_id = ? AND ordre > ?');
+        $blocsTraites = 0;
+        $ecrites = 0;
+        $this->pdo->beginTransaction();
+        try {
+            foreach ($blocs as $bloc) {
+                $lignes = View::liste(isset($bloc['liste_competences']) ? (string) $bloc['liste_competences'] : '');
+                if ($lignes === []) {
+                    continue;
+                }
+                $blocsTraites++;
+                $ordre = 0;
+                foreach ($lignes as $libelle) {
+                    $ordre++;
+                    $insert->execute([(string) $bloc['numero_fiche'], (int) $bloc['id'], $ordre, mb_substr($libelle, 0, 1000)]);
+                    $ecrites++;
+                }
+                $masque->execute([(string) $bloc['numero_fiche'], (int) $bloc['id'], $ordre]);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+        return ['blocs' => $blocsTraites, 'competences' => $ecrites];
+    }
 }

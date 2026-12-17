@@ -101,7 +101,7 @@ final class ReacImporter
     {
         $stmt = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.ordre AS bloc_ordre '
             . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
-            . 'WHERE c.numero_fiche = ? AND c.disparue = 0 ORDER BY b.ordre, c.ordre');
+            . 'WHERE c.numero_fiche = ? AND c.disparue = 0 ORDER BY b.code, c.ordre');
         $stmt->execute([$numeroFiche]);
         $rncp = $stmt->fetchAll();
 

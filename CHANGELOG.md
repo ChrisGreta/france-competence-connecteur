@@ -1,23 +1,157 @@
 # Journal des versions
 
-## 7.28 — 17/12/2026
-- XML : empreinte `xml_hash` par fiche (champs, blocs, IDCC et partenaires compris) et
-  par bloc. Une fiche dont l empreinte n a pas change n est plus reecrite ; le rapport
-  distingue desormais fiches ecrites, inchangees et ignorees. Schema 006 : deux colonnes
-  ajoutees automatiquement par install.php, script rejouable (colonne deja presente ignoree).
-- `rncp:poursuite` sans `--limite` traite toute l archive en une seule execution, et
-  enchainait jusqu ici le socle CSV puis rendait la main : les deux etapes se suivent
-  maintenant dans le meme passage. Un seul cron quotidien a 4 h suffit.
-- Le total affiche est le nombre reel de fiches de l archive, compte une fois puis
-  memorise a cote du fichier (xml.total), au lieu du nombre de fiches lues dans la tranche,
-  qui donnait un denominateur egal au numerateur plus un.
-- Mails et journal : ligne « Tranche : fiches ..., inchangees ..., blocs ..., ignorees ... ».
+## 7.30 — 17/12/2026
+- Version de reference du depot : elle reunit l interface de la 7.27 (identite repliee,
+  bouton REAC a droite du titre, fiche en tableau) et le moteur de la 7.28 (empreinte
+  XML par fiche et par bloc, compteur des fiches inchangees, total reel memorise).
+- L archive 7.28 livree hier avait ete construite sur une base plus ancienne : les
+  fichiers de vue, le depot et le script de cron y etaient ceux de la 7.11. Ce melange
+  expliquait l ancien affichage malgre un version.txt a jour. Corrige ici.
+- Le script de cron garde la detection du socle CSV deja charge (`csv` et `rncp_csv`),
+  la commande `rncp:competences`, le traitement CSV puis XML dans la meme execution
+  et `--limite=0` par defaut.
+- Ajout des fichiers graphiques du lecteur PDF (pdf.js et reac-pdf.js), absents de la 7.28.
+- Ajout du `.gitignore` a la racine : `config.php`, journaux et fichiers temporaires.
 
-## 7.9 à 7.27 — 16 et 17/12/2026
-- Versions livrées au fil des échanges (fiche certification, bloc REAC, journal, mails,
-  archives) sans entrée dans ce journal. Le détail figure dans les échanges ; le journal
-  reprend ici à la 7.28.
 
+## 7.27 — 17/12/2026
+- Le document REAC est désormais chargé par la requête de la fiche d administration :
+  un REAC déjà importé n affiche plus « aucun référentiel chargé », il bascule
+  sur le bouton vert avec la source, la date et le décompte d items.
+
+## 7.26 — 17/12/2026
+- Identité et certificateur repliés dans un accordéon, fermé par défaut :
+  la fiche s ouvre directement sur les activités types et les compétences.
+- La section « Référentiel REAC » disparaît : son bouton et son texte passent
+  à droite du titre, sur la même ligne que le H1.
+
+## 7.25 — 17/12/2026
+- Colonnes identité et classements à parts égales (50 / 50).
+- Référentiel REAC sur une seule ligne : bouton rouge avec flèche de dépôt
+  quand aucun référentiel n est chargé, bouton vert avec flèche circulaire
+  ensuite, et le détail en texte minuscule à côté.
+
+## 7.24 — 16/12/2026
+- Bouton du référentiel REAC : rouge « Importer le REAC » quand aucun référentiel
+  n est chargé, vert « REAC importé » ensuite. Les deux ouvrent la même modale.
+
+## 7.23 — 16/12/2026
+- Certificateur en une seule colonne : le nom puis le SIRET l un sous l autre,
+  suivis des classements, au lieu d un tableau à deux colonnes.
+
+## 7.22 — 16/12/2026
+- Le filtre REAC de la liste n entre plus en collision avec la route du PDF :
+  l aperçu utilise ?pdf=CODE, le filtre garde ?reac=oui ou non.
+- Le chargement de l identité de la fiche est protégé : une table absente ou une
+  colonne mal nommée ne vide plus la page. ?debug=1 affiche l erreur exacte et
+  active les messages PHP.
+
+## 7.21 — 16/12/2026
+- Blocs et compétences présentés comme le référentiel : colonne verte pour les
+  activités types (N° fiche AT), colonne jaune pour les compétences
+  professionnelles (N° fiche CP), numérotation continue des CP.
+- Le détail REAC (description, contexte, critères, savoir-faire, savoirs)
+  reste replié dans chaque case jaune.
+- Ordre de la fiche : identité et classements, référentiel REAC, tableau
+  activités types et compétences, puis contenu XML.
+
+## 7.20 — 16/12/2026
+- Fiche en deux colonnes : identité à gauche (identifiant, intitulé abrégé, type,
+  décision, effet, fin, apparitions), certificateur, classements, voies d accès,
+  correspondances, conventions et partenaires à droite. Une seule colonne sur
+  écran étroit.
+
+## 7.19 — 16/12/2026
+- Fiche : certificateur, ROME, NSF, Formacode, voies d accès et correspondances
+  étaient vides parce que la méthode utilisée par la page ne les chargeait pas.
+  Elles sont désormais reprises de la fiche complète.
+- Le dépôt du REAC passe dans une modale ouverte par « Importer le REAC »
+  (ou « Remplacer le REAC »), avec le champ de fichier et l explication du
+  navigateur ; l aperçu du PDF a sa propre modale.
+
+## 7.18 — 16/12/2026
+- Nouvelle commande rncp:competences [--fiche=RNCP38667] : reconstruit la table
+  rncp_competence à partir du texte LISTE_COMPETENCES des blocs. L export CSV
+  n en contient aucune, donc tout réimport du socle vidait la table et la fiche
+  affichait « 0 compétences ».
+- À lancer après un réimport CSV ou après le complément XML, puis link:auto pour
+  réaligner les rapprochements REAC sur les huit compétences.
+
+## 7.17 — 16/12/2026
+- Fiche : les compétences sont rattachées à leur bloc par identifiant et non par
+  code. Le rapprochement par chaîne échouait, d où les blocs affichés avec
+  « 0 compétences ».
+
+## 7.16 — 16/12/2026
+- Blocs affichés dans l ordre de leur code : BC01 avant BC02, quel que soit l ordre
+  du fichier source.
+- Compétences numérotées en continu sur la fiche : C1 à C4 dans le premier bloc,
+- C5 à C8 dans le second, au lieu de repartir à 1 dans chaque bloc.
+- Les compétences et les rapprochements sont triés par code de bloc : relancer
+  link:auto pour réaligner les propositions faites avant ce correctif.
+
+## 7.15 — 16/12/2026
+- Fiche : une seule arborescence. Les sections « Blocs de compétences »,
+  « Compétences » et « Référentiel REAC importé » fusionnent : chaque bloc
+  contient ses compétences, chacune avec sa description, ses critères, ses
+  savoir-faire et ses savoirs, sans doublon.
+- La liste texte des compétences du bloc disparaît, puisqu elle répétait les
+  compétences déjà détaillées en dessous.
+
+## 7.14 — 16/12/2026
+- Fiche : bouton « Aperçu du PDF » ouvrant une modale avec le REAC stocké, servi
+  par index.php?reac=CODE (session obligatoire, lecture en ligne).
+- Les 271 items du PDF s affichent enfin : la jointure des liens ignorait les
+  rapprochements non validés, donc aucune compétence ne portait d items avant
+  validation. Elle accepte désormais les propositions, en orange.
+- Nouvelle section « Référentiel REAC importé » : les 8 compétences du PDF avec
+  leurs critères, savoir-faire et savoirs, indépendamment des rapprochements.
+
+## 7.13 — 16/12/2026
+- Liste des certifications : pagination compacte (premier, précédent, fenêtre de 5
+  pages, suivant, dernier) au lieu des 1 200 liens numérotés.
+- Choix du nombre de lignes par page : 25, 50, 100 ou 500, conservé avec les
+  filtres et la pagination.
+- Colonne certificateur : premier nom tronqué suivi du nombre d autres, la liste
+  complète restant en infobulle ; les doublons sont supprimés par la requête.
+
+## 7.12 — 16/12/2026
+- Cron : le socle CSV était rechargé à chaque passage, car la vérification cherchait
+  source_kind csv alors que l import web enregistre rncp_csv. La requête accepte
+  désormais les deux, ce qui rend le complément XML accessible au cron.
+- Résumés : nouveau mode « nouveau », devenu le défaut. Il n envoie rien quand rien
+  ne bouge : socle CSV identique, verrou déjà pris, archive déjà traitée. Il écrit
+  encore sur une erreur, une tranche XML qui avance, une fin de traitement ou une
+  archive fraîche.
+
+## 7.11 — 16/12/2026
+- Listes : les lignes dont le REAC est chargé passent sur fond vert, dans les
+  certifications comme dans les favoris, avec une pastille REAC dans l intitulé
+  des favoris.
+- Nouveau filtre « REAC : tous / chargé / sans REAC » au-dessus du tableau des
+  certifications, conservé dans la pagination.
+
+## 7.10 — 16/12/2026
+- Fiche : chaque compétence devient un accordéon refermable, avec le compte de ses
+  critères, savoir-faire et savoirs dans le titre.
+- Provenance visible : bordure verte et fond clair quand le lien REAC est validé,
+  bordure orange pointillée quand il reste à valider, gris sans REAC. Chaque item
+  porte une pastille REAC de la même couleur, et une légende ouvre la section.
+- Les trois groupes (critères, savoir-faire, savoirs) restent en sous-accordéons.
+
+## 7.9.1 — 16/12/2026
+- REAC : le bouton « Télécharger depuis France Compétences » n apparaît plus que si
+  le serveur sait convertir un PDF (pdftotext). Sur cet hébergement il fait
+  échouer la conversion côté serveur : c est le dépôt de fichier qui prend le
+  relais, avec extraction dans le navigateur. Le champ accepte de nouveau le PDF.
+
+## 7.9 — 16/12/2026
+- REAC : le PDF est désormais lu par le navigateur avec pdf.js embarqué
+  (public/assets), le texte extrait est posté au serveur et enregistré comme
+  reac.txt, le PDF restant conservé en reac.pdf. Ghostscript reste inutilisable
+  sur ce PDF : il ne restitue que la ligne de pied de page malgré 64 pages lues.
+- Serveur : accepte le champ reac_texte, contrôle de taille minimale, dépôt
+  refusé sans conversion ni texte.
 
 ## 7.8 — 16/12/2026
 - REAC : le PDF est accepté en dépôt et converti sur le serveur, sans dépendance

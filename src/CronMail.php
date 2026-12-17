@@ -2,134 +2,110 @@
 declare(strict_types=1);
 
 /**
- * Resume d execution du cron par mail, et test manuel depuis le backoffice.
- * Reglages : config.php, rubrique cron (to, from, mode, url), surchargeables
- * par --mail=adresse et --mail-mode=toujours|erreurs|fin.
+ * Acces au backoffice par cle secrete unique definie dans config.php.
+ * Aucun compte en base n est necessaire : la cle fait office d authentification.
  */
-final class CronMail
+final class Auth
 {
-    /** Destinataire effectif : --mail, puis cron.to, puis security.operator_email. */
-    public static function destinataire(array $config, array $options = []): string
-    {
-        $reglage = (array) ($config['cron'] ?? []);
-        return trim((string) ($options['mail'] ?? ($reglage['to'] ?? ($config['security']['operator_email'] ?? ''))));
-    }
+    private const SESSION = 'rncp_auth';
+    private const TRIES = 'rncp_tries';
 
-    public static function expediteur(array $config): string
-    {
-        $reglage = (array) ($config['cron'] ?? []);
-        $from = trim((string) ($reglage['from'] ?? ''));
-        return $from !== '' ? $from : 'rncp-tampon@' . (gethostname() ?: 'serveur');
-    }
+    public function __construct(private array $config) {}
 
-    public static function disponible(): bool
+    public function start(): void
     {
-        return function_exists('mail');
-    }
-
-    /**
-     * Envoi immediat d un message de test.
-     *
-     * @return array{ok: bool, message: string}
-     */
-    public static function tester(array $config, string $adresse): array
-    {
-        $adresse = trim($adresse);
-        if (!filter_var($adresse, FILTER_VALIDATE_EMAIL)) {
-            return ['ok' => false, 'message' => 'Adresse invalide : ' . ($adresse === '' ? 'aucune adresse fournie' : $adresse) . '.'];
-        }
-        if (!self::disponible()) {
-            return ['ok' => false, 'message' => 'La fonction mail() est désactivée sur ce serveur.'];
-        }
-        $sujet = '[RNCP] Test du ' . date('d/m H:i');
-        $corps = "Message de test envoyé depuis le backoffice de la base tampon RNCP.\n"
-            . 'Serveur : ' . (gethostname() ?: 'inconnu') . "\n"
-            . 'Version PHP : ' . PHP_VERSION . "\n"
-            . 'Expéditeur : ' . self::expediteur($config) . "\n"
-            . "Si ce message arrive, l'envoi des résumés de cron fonctionnera.\n";
-        if (!self::expedier($adresse, $sujet, $corps, $config)) {
-            return ['ok' => false, 'message' => 'Le serveur a refusé le message ; consulter les journaux de messagerie de cPanel.'];
-        }
-        return ['ok' => true, 'message' => 'Message accepté par le serveur pour ' . $adresse
-            . '. Vérifier la boîte de réception, puis les indésirables.'];
-    }
-
-    /**
-     * @param array<int,string> $journal lignes deja affichees par la commande
-     */
-    public static function envoyer(array $config, array $options, string $commande, array $journal, ?string $erreur): void
-    {
-        $reglage = (array) ($config['cron'] ?? []);
-        $destinataire = self::destinataire($config, $options);
-        $mode = strtolower(trim((string) ($options['mail-mode'] ?? ($reglage['mode'] ?? 'toujours'))));
-        if ($mode === 'jamais' || $destinataire === '') {
+        if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        if (!filter_var($destinataire, FILTER_VALIDATE_EMAIL)) {
-            fwrite(STDERR, 'Destinataire de mail invalide : ' . $destinataire . PHP_EOL);
-            return;
-        }
-
-        $lignes = array_values(array_filter(
-            array_map('trim', $journal),
-            static fn (string $ligne): bool => $ligne !== ''
-        ));
-        $texte = implode("\n", $lignes);
-        $position = null;
-        if (preg_match('/Position\s+(\d+)\s*\/\s*(\d+)/', $texte, $m)) {
-            $position = $m[1] . '/' . $m[2];
-        }
-        $termine = str_contains($texte, ': termine.') || str_contains($texte, 'deja termine');
-
-        // Modes : toujours (defaut), erreurs (echecs seulement), fin (derniere tranche ou echec).
-        if ($erreur === null && $mode === 'erreurs') {
-            return;
-        }
-        if ($erreur === null && $mode === 'fin' && !$termine) {
-            return;
-        }
-
-        $lien = trim((string) ($reglage['url'] ?? ''));
-        $sujet = '[RNCP] ' . date('d/m H:i') . ' '
-            . ($erreur !== null ? 'ECHEC' : ($termine ? 'TERMINE' : 'OK'));
-        if ($position !== null) {
-            $sujet .= ' - ' . $position;
-        }
-        $corps = ['Execution ' . $commande . ' sur ' . (gethostname() ?: 'serveur'), date('Y-m-d H:i:s'), ''];
-        if ($erreur !== null) {
-            $corps[] = 'ERREUR : ' . $erreur;
-            $corps[] = '';
-        }
-        foreach ($lignes as $ligne) {
-            $corps[] = $ligne;
-        }
-        $corps[] = '';
-        $corps[] = $lien !== '' ? 'Detail : ' . $lien : 'Detail : backoffice, onglet Journal.';
-
-        if (!self::disponible()) {
-            fwrite(STDERR, 'mail() indisponible : resume non envoye.' . PHP_EOL);
-            return;
-        }
-        if (!self::expedier($destinataire, $sujet, implode("\n", $corps), $config)) {
-            fwrite(STDERR, 'Envoi du resume impossible : verifier la fonction mail du serveur.' . PHP_EOL);
-        }
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        session_name('rncpsess');
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'httponly' => true,
+            'secure' => $https,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
     }
 
-    private static function expedier(string $destinataire, string $sujet, string $corps, array $config): bool
+    public function configured(): bool
     {
-        if (!function_exists('mail')) {
+        $key = (string) ($this->config['security']['secret_key'] ?? '');
+        return strlen($key) >= 16 && !preg_match('/(changeme|a-changer|change-me)/i', $key);
+    }
+
+    public function check(): bool
+    {
+        if (!$this->configured() || !isset($_SESSION[self::SESSION])) {
             return false;
         }
-        $entetes = implode("\r\n", [
-            'From: ' . self::expediteur($config),
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-        ]);
-        return (bool) @mail(
-            $destinataire,
-            mb_encode_mimeheader($sujet, 'UTF-8'),
-            $corps,
-            $entetes
-        );
+        $idle = (int) ($this->config['security']['session_minutes'] ?? 120) * 60;
+        if ($idle > 0 && (time() - (int) $_SESSION[self::SESSION]) > $idle) {
+            $this->logout();
+            return false;
+        }
+        $_SESSION[self::SESSION] = time();
+        return true;
+    }
+
+    public function login(string $key): bool
+    {
+        if (!$this->configured() || $this->tooManyTries()) {
+            return false;
+        }
+        if (!hash_equals((string) $this->config['security']['secret_key'], $key)) {
+            $this->registerTry();
+            usleep(500000);
+            return false;
+        }
+        session_regenerate_id(true);
+        $_SESSION[self::SESSION] = time();
+        $_SESSION[self::TRIES] = [];
+        $_SESSION['rncp_csrf'] = bin2hex(random_bytes(32));
+        return true;
+    }
+
+    public function logout(): void
+    {
+        unset($_SESSION[self::SESSION]);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+    }
+
+    public function csrf(): string
+    {
+        if (!isset($_SESSION['rncp_csrf'])) {
+            $_SESSION['rncp_csrf'] = bin2hex(random_bytes(32));
+        }
+        return (string) $_SESSION['rncp_csrf'];
+    }
+
+    public function csrfTokenField(): string
+    {
+        return '<input type="hidden" name="csrf" value="'
+            . htmlspecialchars($this->csrf(), ENT_QUOTES, 'UTF-8') . '">';
+    }
+
+    public function checkCsrf(?string $token): bool
+    {
+        return is_string($token) && isset($_SESSION['rncp_csrf']) && hash_equals((string) $_SESSION['rncp_csrf'], $token);
+    }
+
+    private function tooManyTries(): bool
+    {
+        $tries = (array) ($_SESSION[self::TRIES] ?? []);
+        $tries = array_values(array_filter($tries, static fn ($t): bool => (time() - (int) $t) < 600));
+        $_SESSION[self::TRIES] = $tries;
+        return count($tries) >= 6;
+    }
+
+    private function registerTry(): void
+    {
+        $tries = (array) ($_SESSION[self::TRIES] ?? []);
+        $tries[] = time();
+        $_SESSION[self::TRIES] = $tries;
     }
 }

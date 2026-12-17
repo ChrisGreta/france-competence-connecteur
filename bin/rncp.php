@@ -111,10 +111,18 @@ try {
             out('Position ' . $resultat['position'] . ' / ' . $resultat['total'] . ($resultat['termine'] ? ' : termine.' : ' : a poursuivre avec --debut=' . $resultat['position']));
             break;
 
+        case 'rncp:competences':
+            // Reconstruit les competences RNCP depuis le texte des blocs (l XML les porte),
+            // car l export CSV n en contient aucune et un reimport du socle vide la table.
+            $resultat = (new RncpImporter(Db::pdo($config['db']), $config))
+                ->reconstruireCompetences(isset($options['fiche']) ? (string) $options['fiche'] : null);
+            out('Competences reconstruites : ' . $resultat['competences'] . ' sur ' . $resultat['blocs'] . ' blocs.');
+            out('Etape suivante : link:auto pour realigner les rapprochements REAC.');
+            break;
+
         case 'rncp:poursuite':
-            // Sequence pour cron : socle CSV si besoin, puis complement XML, dans la meme
-            // execution. Par defaut aucune limite : l archive entiere est absorbe en un
-            // passage (moins de quatre minutes mesurees). --limite=N borne le travail.
+            // Sequence pour cron : socle CSV si besoin, puis complement XML dans la meme execution, sans limite par defaut.
+            // Le CSV puis l XML passent dans le meme passage ; --limite=N borne le travail.
             $limite = max(0, (int) ($options['limite'] ?? 0));
             // Verrou : deux executions cron ne doivent jamais se chevaucher.
             $verrouChemin = rtrim((string) $config['paths']['tmp'], '/') . '/cron.lock';
@@ -128,7 +136,7 @@ try {
             $tmp = rtrim((string) $config['paths']['tmp'], '/');
 
             $csv = $source->latestExport();
-            $verif = $pdo->prepare("SELECT COUNT(*) FROM audit_import WHERE source_kind = 'csv' AND source_date = ? AND status = 'ok'");
+            $verif = $pdo->prepare("SELECT COUNT(*) FROM audit_import WHERE source_kind IN ('csv','rncp_csv') AND source_date = ? AND status = 'ok'");
             $verif->execute([$csv['date']]);
             if ((int) $verif->fetchColumn() === 0) {
                 out('Socle CSV du ' . $csv['date'] . ' non charge : import.');
@@ -287,6 +295,7 @@ try {
             out('  rncp:fetch-xml                        telecharge l export XML du jour');
             out('  rncp:xml --file=...                   complete les fiches depuis l XML');
             out('  rncp:poursuite [--limite=0] [--mail=adresse] [--mail-mode=toujours|erreurs|fin]');
+  out('  rncp:competences [--fiche=RNCP38667] reconstruit les competences depuis les blocs');
             out('  reac:fetch RNCP38667                  telecharge le PDF du REAC');
             out('  reac:import --file=... --fiche=...    parse un PDF (necessite pdftotext)');
             out('  reac:text --file=... --fiche=...      charge le texte issu de pdftotext -layout');
