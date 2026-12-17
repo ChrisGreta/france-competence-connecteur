@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.58 — 17/12/2026
+- Retour a la regle voulue : seul un REAC au format classique (fiches competences numerotees) est importe.
+  La lecture des competences attestees sur la page publique, ajoutee en 7.57, est retiree. Un PDF en
+  tableau est refuse avec un message explicite renvoyant au depot d un REAC classique ou a la saisie assistee.
+
 ## 7.57 — 17/12/2026
 - Referentiels en tableau (certificateurs prives) : quand le PDF telecharge ne livre aucune fiche
   competence, le connecteur lit la liste des competences attestees sur la page publique de la fiche
