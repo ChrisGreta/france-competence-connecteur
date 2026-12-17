@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.60 — 17/12/2026
+- La recuperation automatique des candidats est retiree : le connecteur ne telecharge plus et n importe
+  plus de PDF trouve sur le web. La modale REAC propose seulement une requete Google preparee
+  (REAC + intitule de la fiche + numero + filetype:pdf), modifiable avant ouverture, et l utilisateur
+  depose lui-meme le fichier qu il a verifie.
+
 ## 7.59 — 17/12/2026
 - Nouvelle recherche web du REAC classique depuis la modale : requete sur l intitule de la fiche,
   liste des PDF candidats avec leur domaine, AFPA puis sites institutionnels en tete. Le bouton
