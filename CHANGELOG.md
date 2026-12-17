@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 7.32 — 17/12/2026
+- Les rapprochements RNCP / REAC gardent leur etat : reac_lien.statut vaut attente,
+  valide ou refuse (schema 007). Un lien refuse n est plus supprime : il reste
+  consultable et peut etre retabli.
+- L ecran Liens REAC devient filtrable par etat (en attente, valides, refuses, tous)
+  avec le compteur de chaque etat ; chaque ligne propose Valider, Refuser, Retablir
+  ou Annuler la validation.
+- La liste des certifications s ouvre sur les fiches actives ; les inactives
+  s obtiennent en choisissant Inactives ou Tous etats.
+- Le diagnostic verifie aussi la colonne statut du schema 007.
+
 ## 7.31 — 17/12/2026
 - Le diagnostic passe dans le backoffice : onglet « Diagnostic », derrière la clé, qui
   affiche la version installée, PHP et les extensions, les convertisseurs PDF et la voie
