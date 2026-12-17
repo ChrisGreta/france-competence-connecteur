@@ -966,9 +966,8 @@ if ($page === 'dashboard') {
             . '<button>Ajouter</button></form>';
 
     } elseif ($onglet === 'volumes') {
-        echo '<p class="muted">Aucun volume n est calculé ni posé à l import. La répartition s obtient '
-            . 'uniquement sur demande, par une simulation qui porte sur les fiches favorites ; le résultat '
-            . 'est enregistré en base et peut être remplacé à tout moment.</p>';
+        echo '<p class="muted">Aucun volume n est calculé à l import. La répartition se construit en cinq étapes, '
+            . 'sur une fiche favorite dont le REAC est chargé et les liens validés.</p>';
         echo '<form method="get" class="filters"><input type="hidden" name="p" value="etiquettes">'
             . '<input type="hidden" name="onglet" value="volumes"><label>Fiche <select name="n" onchange="this.form.submit()">';
         foreach ($fichesVolume as $fiche) {
@@ -978,33 +977,85 @@ if ($page === 'dashboard') {
                 . ($fiche['volume_heures'] === null ? ' (sans simulation)' : '') . '</option>';
         }
         echo '</select></label></form>';
+
         if ($fichesVolume === []) {
-            echo '<p class="muted">Aucune fiche favorite : ajoutez une étoile depuis la liste des certifications, '
-                . 'la simulation ne s applique qu à ce périmètre.</p>';
-        } elseif ($volume === null || $volume['lignes'] === []) {
+            echo '<p class="muted">Aucune fiche favorite : ajoutez une étoile depuis la liste des certifications. '
+                . 'La simulation ne s applique qu à ce périmètre.</p>';
+        } elseif ($volume === null || $volume['lignes'] === [] || $preparation === null) {
             echo '<p class="muted">Aucune compétence chargée pour cette fiche : importez d abord son REAC.</p>';
         } else {
-            if ($preparation !== null && !$preparation['pret']) {
-                echo '<div class="err" style="margin-bottom:.8rem"><strong>Simulation indisponible.</strong> Il faut : '
-                    . View::e(implode(' ; ', $preparation['motifs'])) . '.</div>';
+            $etapes = [
+                ['n' => '0', 'titre' => 'Fiche en favori', 'fait' => $preparation['favori'],
+                 'aide' => $preparation['favori'] ? 'La fiche figure dans vos favoris.' : 'Ajoutez l étoile depuis la fiche pour entrer dans le périmètre.',
+                 'lien' => 'index.php?p=fiche&amp;n=' . urlencode($numeroVolume), 'libelle' => 'Ouvrir la fiche'],
+                ['n' => '1', 'titre' => 'REAC importé', 'fait' => $preparation['reac'] > 0,
+                 'aide' => $preparation['reac'] > 0 ? 'Le référentiel est chargé.' : 'Déposez le PDF ou le texte du REAC depuis la fiche.',
+                 'lien' => 'index.php?p=fiche&amp;n=' . urlencode($numeroVolume), 'libelle' => 'Importer le REAC'],
+                ['n' => '2', 'titre' => 'Compétences liées', 'fait' => $preparation['competences'] > 0 && $preparation['nonvalides'] === 0,
+                 'aide' => $preparation['competences'] === 0
+                    ? 'Aucune compétence chargée : lancez la commande rncp:competences.'
+                    : ($preparation['nonvalides'] > 0
+                        ? $preparation['nonvalides'] . ' lien(s) restent à valider ou à refuser.'
+                        : 'Tous les liens REAC sont validés.'),
+                 'lien' => 'index.php?p=liens&amp;n=' . urlencode($numeroVolume), 'libelle' => 'Valider les liens'],
+                ['n' => '3', 'titre' => 'Volume de formation validé', 'fait' => $volume['simule'],
+                 'aide' => $volume['simule']
+                    ? 'Volume enregistré : ' . number_format($volume['heures'], 0, ',', ' ') . ' h.'
+                    : 'Saisissez le volume total de la formation, en heures.',
+                 'lien' => '', 'libelle' => ''],
+                ['n' => '4', 'titre' => 'Estimation du temps par compétence', 'fait' => $volume['simule'],
+                 'aide' => $volume['simule'] ? 'La répartition est calculée et affichée plus bas.' : 'Disponible après l étape 3.',
+                 'lien' => '', 'libelle' => ''],
+            ];
+            $premiereNonFaite = true;
+            echo '<ol style="list-style:none;padding:0;margin:0 0 1.2rem">';
+            foreach ($etapes as $etape) {
+                if ($etape['fait']) {
+                    $couleur = '#1f7a44';
+                } elseif ($premiereNonFaite) {
+                    $couleur = '#4b6cb7';
+                    $premiereNonFaite = false;
+                } else {
+                    $couleur = '#9aa7b4';
+                }
+                echo '<li style="display:flex;gap:.7rem;align-items:flex-start;padding:.55rem 0;border-bottom:1px solid #e3e9f0">'
+                    . '<span style="flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:' . $couleur
+                    . ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">'
+                    . $etape['n'] . '</span><div style="flex:1;min-width:0"><strong>' . View::e($etape['titre']) . '</strong>'
+                    . ($etape['fait'] ? ' <span class="tag ok">fait</span>' : '')
+                    . '<div class="muted" style="font-size:13px">' . View::e($etape['aide']) . '</div></div>';
+                echo '<div style="align-self:center;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end">';
+                if ($etape['n'] === '0' && !$etape['fait']) {
+                    echo '<form method="post" style="margin:0">' . View::csrfField($csrf)
+                        . '<input type="hidden" name="action" value="favori">'
+                        . '<input type="hidden" name="numero" value="' . View::e($numeroVolume) . '">'
+                        . '<button class="small">Ajouter aux favoris</button></form>';
+                }
+                if ($etape['lien'] !== '') {
+                    echo '<a href="' . $etape['lien'] . '" style="white-space:nowrap;align-self:center">' . View::e($etape['libelle']) . '</a>';
+                }
+                echo '</div></li>';
             }
-            echo '<form method="post" class="filters">' . View::csrfField($csrf)
-                . '<input type="hidden" name="action" value="volume_simuler"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
-                . '<label>Volume à répartir <input type="number" name="heures" min="1" max="5000" step="1" value="'
-                . View::e((string) ($volume['simule'] ? (int) round($volume['heures']) : 600)) . '" style="width:6rem"> h</label>'
-                . '<label>Mode <select name="mode">';
-            foreach ($modes as $cleMode => $libelleMode) {
-                $sel = $volume['mode'] === $cleMode ? ' selected' : '';
-                echo '<option value="' . $cleMode . '"' . $sel . '>' . $libelleMode . '</option>';
-            }
-            echo '</select></label>'
-                . '<button' . ($preparation !== null && !$preparation['pret'] ? ' disabled' : '') . '>'
-                . ($volume['simule'] ? 'Remplacer la simulation' : 'Effectuer une simulation de répartition de formation') . '</button>'
-                . '</form>';
-            if (!$volume['simule']) {
-                echo '<p class="muted">Aucune simulation enregistrée. Les 600 heures proposées ne sont qu une valeur de saisie : '
-                    . 'rien n est calculé avant votre demande.</p>';
+            echo '</ol>';
+
+            if ($preparation['pret']) {
+                echo '<form method="post" class="filters">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="volume_simuler"><input type="hidden" name="n" value="' . View::e($numeroVolume) . '">'
+                    . '<label>Volume à répartir <input type="number" name="heures" min="1" max="5000" step="1" value="'
+                    . View::e((string) ($volume['simule'] ? (int) round($volume['heures']) : 600)) . '" style="width:6rem"> h</label>'
+                    . '<label>Mode <select name="mode">';
+                foreach ($modes as $cleMode => $libelleMode) {
+                    $sel = $volume['mode'] === $cleMode ? ' selected' : '';
+                    echo '<option value="' . $cleMode . '"' . $sel . '>' . $libelleMode . '</option>';
+                }
+                echo '</select></label><button>'
+                    . ($volume['simule'] ? 'Remplacer la simulation' : 'Effectuer une simulation de répartition de formation')
+                    . '</button></form>';
             } else {
+                echo '<p class="muted">Les étapes 0 à 2 doivent être terminées pour saisir le volume et lancer l estimation.</p>';
+            }
+
+            if ($volume['simule']) {
                 echo '<p class="muted">Simulation enregistrée : ' . number_format($volume['heures'], 0, ',', ' ') . ' h, mode '
                     . View::e($modes[$volume['mode']] ?? $volume['mode']) . '.</p>';
                 echo '<table><thead><tr><th>Bloc</th><th>Compétence</th><th>Unités</th><th>Part</th><th>Heures</th><th>Étiquettes</th></tr></thead><tbody>';
