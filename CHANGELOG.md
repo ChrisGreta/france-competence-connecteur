@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 7.42 — 17/12/2026
+- REAC : validation a deux conditions. Le fichier doit etre present dans tmp/CODE/reac.pdf et
+  l ensemble des donnees charge en base (competences, criteres, savoir-faire) ; le motif manquant
+  s affiche sur la fiche et a l etape 1 des volumes.
+- Migrations automatiques : table schema_migration, chaque script schema/NNN_*.sql applique une
+  seule fois dans l ordre de son numero, au demarrage de l application, au cron et depuis l onglet
+  Mise a jour qui affiche la derniere version et les scripts en attente.
+- Correction : controle des prerequis reecrit, les apostrophes echappees provoquaient une erreur de
+  syntaxe PHP sur la page Etiquettes.
+
 ## 7.41 — 17/12/2026
 - REAC : la presence d un document est desormais reconnue sur le numero de fiche ou sur le code
   titre. Un REAC deja importe ne peut plus etre declare absent sur les ecrans de fiche et de
