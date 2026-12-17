@@ -1248,7 +1248,7 @@ if ($page === 'dashboard') {
         . '<input type="hidden" name="action" value="entretien">'
         . '<button class="ghost">Lancer l entretien maintenant</button></form>';
 
-    echo '<h2>Historique des runs</h2>';<table><thead><tr><th>Source</th><th>Date source</th><th>Début</th><th>Fin</th><th>Statut</th><th>Lues</th><th>Écrites</th><th>Message</th></tr></thead><tbody>';
+    echo '<h2>Historique des runs</h2><table><thead><tr><th>Source</th><th>Date source</th><th>Début</th><th>Fin</th><th>Statut</th><th>Lues</th><th>Écrites</th><th>Message</th></tr></thead><tbody>';
     foreach ($repository->imports(50) as $run) {
         echo '<tr><td>' . View::e($run['source_kind']) . '</td><td>' . View::e((string) $run['source_date']) . '</td>'
             . '<td>' . View::e($run['started_at']) . '</td><td>' . View::e((string) $run['finished_at']) . '</td>'
