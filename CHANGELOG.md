@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.43 — 17/12/2026
+- Déploiement : nouvelle entrée dans le menu Administration, page ?p=deploiement avec version,
+  branche et commit, derniere mise a jour, prochain passage du cron et compte a rebours, puis la
+  liste des fichiers deployes avec taille, date et empreinte.
+- Tableau de bord : bandeau compact rappelant la version et le temps restant avant le prochain
+  passage du cron, avec un lien vers le detail.
+
 ## 7.42 — 17/12/2026
 - REAC : validation a deux conditions. Le fichier doit etre present dans tmp/CODE/reac.pdf et
   l ensemble des donnees charge en base (competences, criteres, savoir-faire) ; le motif manquant
