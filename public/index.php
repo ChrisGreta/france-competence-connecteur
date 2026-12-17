@@ -1,0 +1,888 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+spl_autoload_register(static function (string $class) use ($root): void {
+    $file = $root . '/src/' . $class . '.php';
+    if (is_file($file)) {
+        require $file;
+    }
+});
+
+$configFile = $root . '/config.php';
+if (!is_file($configFile)) {
+    http_response_code(500);
+    exit('config.php absent : copier config.example.php');
+}
+$config = require $configFile;
+
+$auth = new Auth($config);
+$auth->start();
+
+if (isset($_GET['logout'])) {
+    $auth->logout();
+    header('Location: index.php');
+    exit;
+}
+
+$error = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['key'])) {
+    if ($auth->login((string) $_POST['key'])) {
+        header('Location: index.php?p=dashboard');
+        exit;
+    }
+    $error = $auth->configured()
+        ? 'Clé refusée. Après six tentatives, attendez dix minutes.'
+        : 'Aucune clé exploitable dans config.php : la valeur doit faire au moins 16 caractères et ne pas être l exemple.';
+}
+
+if (!$auth->check()) {
+    View::header('Connexion', false);
+    echo '<div class="login"><h1>Base tampon RNCP</h1>';
+    if (!$auth->configured()) {
+        echo '<div class="err">Renseigner une clé secrète dans config.php, rubrique security.</div>';
+    }
+    if ($error !== null) {
+        echo '<div class="err">' . View::e($error) . '</div>';
+    }
+    echo '<p class="muted">Accès réservé. Saisir la clé de configuration.</p>';
+    echo '<form method="post"><input type="password" name="key" autocomplete="off" autofocus style="width:100%;box-sizing:border-box;margin-bottom:.6rem">';
+    echo '<button type="submit" style="width:100%">Entrer</button></form></div>';
+    View::footer();
+    exit;
+}
+
+if (isset($_GET['journal'])) {
+    $journal = new Journal($config);
+    if (!$journal->present()) {
+        http_response_code(404);
+        exit('Journal absent.');
+    }
+    $nombre = (int) ($_GET['n'] ?? 1000);
+    $extrait = $journal->dernieres($nombre, (string) ($_GET['q'] ?? ''));
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Content-Disposition: attachment; filename="cron-' . date('Ymd-Hi') . '.log"');
+    foreach ($extrait['lignes'] as $ligne) {
+        echo $ligne . "\n";
+    }
+    exit;
+}
+
+if (isset($_GET['dl'])) {
+    $nom = basename((string) $_GET['dl']);
+    $chemin = rtrim((string) $config['paths']['tmp'], '/') . '/' . $nom;
+    if (!preg_match('/^export-fiches-[a-z0-9._\-]+\.zip$/i', $nom) || !is_file($chemin)) {
+        http_response_code(404);
+        exit('Archive introuvable.');
+    }
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="' . $nom . '"');
+    header('Content-Length: ' . (string) filesize($chemin));
+    readfile($chemin);
+    exit;
+}
+
+try {
+    $repository = new Repository(Db::pdo($config['db']));
+    $operatorId = $repository->ensureOperator(
+        (string) ($config['security']['operator_name'] ?? 'Administrateur'),
+        (string) ($config['security']['operator_email'] ?? 'admin@local')
+    );
+} catch (Throwable $e) {
+    View::header('Base incomplète', false);
+    echo '<div class="login" style="max-width:640px"><h1>Base incomplète</h1>';
+    echo '<div class="err">' . View::e($e->getMessage()) . '</div>';
+    echo '<p>Le schéma n est pas entièrement installé. Ouvrir <a href="install.php">install.php</a> '
+        . 'et saisir la clé de configuration pour créer les objets manquants.</p>';
+    echo '<p class="muted">Ne pas importer les scripts SQL à la main dans phpMyAdmin : '
+        . 'l installateur les applique dans l ordre et ignore ce qui existe déjà.</p></div>';
+    View::footer();
+    exit;
+}
+$csrf = $auth->csrf();
+$page = (string) ($_GET['p'] ?? 'dashboard');
+$message = null;
+$flash = $_SESSION['flash'] ?? null;
+unset($_SESSION['flash']);
+if (is_array($flash)) {
+    if (($flash['type'] ?? '') === 'err') {
+        $error = (string) ($flash['text'] ?? '');
+    } else {
+        $message = (string) ($flash['text'] ?? '');
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    if (!$auth->checkCsrf(isset($_POST['csrf']) ? (string) $_POST['csrf'] : null)) {
+        $error = 'Jeton de formulaire invalide, action ignorée.';
+    } else {
+        $action = (string) $_POST['action'];
+        $target = (string) ($_POST['numero'] ?? '');
+        if ($action === 'favori' && $target !== '') {
+            $etat = $repository->toggleFavori($operatorId, $target);
+            header('Location: index.php?p=certifications&msg=' . ($etat ? 'fav' : 'unfav'));
+            exit;
+        }
+        if ($action === 'valider_lien') {
+            $repository->validerLien((int) ($_POST['id'] ?? 0));
+            header('Location: index.php?p=liens&msg=valide');
+            exit;
+        }
+        if ($action === 'refuser_lien') {
+            $repository->refuserLien((int) ($_POST['id'] ?? 0));
+            header('Location: index.php?p=liens&msg=refuse');
+            exit;
+        }
+        if ($action === 'reac_upload' && $target !== '') {
+            try {
+                if (!isset($_FILES['reac']) || (int) $_FILES['reac']['error'] !== UPLOAD_ERR_OK) {
+                    throw new RuntimeException('Aucun fichier reçu, ou envoi interrompu.');
+                }
+                $fichier = $_FILES['reac'];
+                if ((int) $fichier['size'] > 26214400) {
+                    throw new RuntimeException('Fichier trop volumineux : 25 Mo maximum.');
+                }
+                $extension = strtolower((string) pathinfo((string) $fichier['name'], PATHINFO_EXTENSION));
+                if (!in_array($extension, ['pdf', 'txt'], true)) {
+                    throw new RuntimeException('Format attendu : PDF ou TXT.');
+                }
+                if ($extension === 'pdf' && !ReacImporter::pdftotextDisponible()) {
+                    throw new RuntimeException('pdftotext est absent du serveur : convertir le PDF en texte avec '
+                        . 'pdftotext -layout, puis déposer le .txt.');
+                }
+                $dossier = rtrim((string) $config['paths']['tmp'], '/') . '/' . $target;
+                if (!is_dir($dossier) && !mkdir($dossier, 0775, true) && !is_dir($dossier)) {
+                    throw new RuntimeException('Dossier impossible : ' . $dossier);
+                }
+                $destination = $dossier . '/envoi-' . date('YmdHis') . '.' . $extension;
+                if (!move_uploaded_file((string) $fichier['tmp_name'], $destination)) {
+                    throw new RuntimeException('Enregistrement du fichier impossible.');
+                }
+                $importer = new ReacImporter(Db::pdo($config['db']), $config, new ReacParser());
+                $resultat = $extension === 'pdf'
+                    ? $importer->importPdf($destination, $target, 'upload', null)
+                    : $importer->importText($destination, $target, 'upload', null);
+                if (($resultat['fichier'] ?? '') !== $destination && is_file($destination)) {
+                    @unlink($destination);
+                }
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => $resultat['already']
+                    ? 'Ce référentiel avait déjà été importé (même empreinte).'
+                    : 'REAC importé : ' . $resultat['competences'] . ' compétences et ' . ($resultat['items'] ?? 0) . ' items. Liens proposés à valider.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Import REAC impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
+        if ($action === 'reac_fetch' && $target !== '') {
+            try {
+                $source = new ReacSource(new Http((string) $config['http']['user_agent'], (int) $config['http']['timeout']), $config);
+                $telechargement = $source->download($target, (string) $config['paths']['tmp']);
+                $importer = new ReacImporter(Db::pdo($config['db']), $config, new ReacParser());
+                $resultat = $importer->importPdf($telechargement['path'], $target, 'url', $telechargement['url']);
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'REAC téléchargé et importé : ' . $resultat['competences'] . ' compétences.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Téléchargement REAC impossible : ' . $e->getMessage() . ' — importer le PDF à la main.'];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
+        if ($action === 'maj_preparer') {
+            try {
+                $updater = new Updater($config, dirname(__DIR__));
+                $archive = $updater->telecharger((string) ($_POST['url'] ?? ''), (string) ($_POST['sha256'] ?? ''));
+                $_SESSION['maj_archive'] = $archive['path'];
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Archive téléchargée, empreinte vérifiée. Vérifier l aperçu avant d appliquer.'];
+            } catch (Throwable $e) {
+                $_SESSION['maj_archive'] = null;
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Mise à jour impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=maj');
+            exit;
+        }
+        if ($action === 'maj_televerser') {
+            try {
+                $updater = new Updater($config, dirname(__DIR__));
+                $archive = $updater->deposer((array) ($_FILES['archive'] ?? []));
+                $_SESSION['maj_archive'] = $archive['path'];
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Archive reçue, empreinte ' . $archive['sha256'] . '. Vérifier l aperçu avant d appliquer.'];
+            } catch (Throwable $e) {
+                $_SESSION['maj_archive'] = null;
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Téléversement refusé : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=maj');
+            exit;
+        }
+        if ($action === 'maj_appliquer') {
+            $cheminMaj = (string) ($_SESSION['maj_archive'] ?? '');
+            try {
+                if ($cheminMaj === '' || !is_file($cheminMaj)) {
+                    throw new RuntimeException('Aucune archive préparée : recommencer le téléchargement.');
+                }
+                $updater = new Updater($config, dirname(__DIR__));
+                $resultatMaj = $updater->appliquer($cheminMaj);
+                $_SESSION['maj_archive'] = null;
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => $resultatMaj['ecrits'] . ' fichier(s) mis à jour. '
+                    . 'Anciens fichiers conservés dans tmp/updates/' . basename($resultatMaj['sauvegarde']) . '.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Application impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=maj');
+            exit;
+        }
+        if ($action === 'maj_annuler') {
+            $_SESSION['maj_archive'] = null;
+            $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Archive écartée, aucun fichier modifié.'];
+            header('Location: index.php?p=maj');
+            exit;
+        }
+        if ($action === 'mail_test') {
+            $adresseTest = trim((string) ($_POST['adresse'] ?? ''));
+            if ($adresseTest === '') {
+                $adresseTest = CronMail::destinataire($config);
+            }
+            $resultatTest = CronMail::tester($config, $adresseTest);
+            $_SESSION['flash'] = ['type' => $resultatTest['ok'] ? 'ok' : 'err', 'text' => $resultatTest['message']];
+            header('Location: index.php?p=mail');
+            exit;
+        }
+        if ($action === 'etiquette') {
+            $repository->traiterProposition((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $operatorId);
+            header('Location: index.php?p=etiquettes&msg=etiquette');
+            exit;
+        }
+    }
+}
+
+$messages = [
+    'fav' => 'Fiche ajoutée aux favoris.',
+    'unfav' => 'Fiche retirée des favoris.',
+    'valide' => 'Lien validé : il apparaît désormais dans les vues de travail.',
+    'refuse' => 'Proposition de lien supprimée.',
+    'etiquette' => 'Proposition traitée.',
+];
+$msgKey = isset($_GET['msg']) ? (string) $_GET['msg'] : '';
+if ($msgKey !== '' && isset($messages[$msgKey])) {
+    $message = $messages[$msgKey];
+}
+
+View::header('Backoffice', true, $page === 'fiche' ? 'certifications' : $page);
+if ($message !== null) {
+    echo '<div class="msg">' . View::e($message) . '</div>';
+}
+if ($error !== null) {
+    echo '<div class="err">' . View::e($error) . '</div>';
+}
+
+if ($page === 'dashboard') {
+    $stats = $repository->stats();
+    echo '<h1>Tableau de bord</h1><div class="cards">';
+    $cards = [
+        ['Certifications', $stats['certifications']],
+        ['Actives', $stats['actives']],
+        ['Compétences', $stats['competences']],
+        ['Liens à valider', $stats['liens_a_valider']],
+        ['Liens validés', $stats['liens_valides']],
+        ['Anomalies ouvertes', $stats['anomalies_ouvertes']],
+    ];
+    foreach ($cards as $card) {
+        echo '<div class="card"><div class="n">' . (int) $card[1] . '</div><div class="l">' . View::e($card[0]) . '</div></div>';
+    }
+    echo '</div>';
+    $nbFavoris = count($repository->favoris($operatorId));
+    echo '<p class="muted">Périmètre de l organisme : ' . (int) $nbFavoris . ' certification(s) en favori. '
+        . 'Le REAC n est à charger que pour celles-ci — <a href="?p=certifications">les sélectionner</a>, '
+        . 'puis ouvrir chaque fiche.</p>';
+
+    echo '<h2>Derniers imports</h2><table><thead><tr><th>Source</th><th>Début</th><th>Statut</th><th>Lignes</th><th>Message</th></tr></thead><tbody>';
+    foreach ($repository->imports(8) as $run) {
+        echo '<tr><td>' . View::e($run['source_kind']) . '</td><td>' . View::e($run['started_at']) . '</td>'
+            . '<td><span class="tag ' . ($run['status'] === 'ok' ? 'ok' : ($run['status'] === 'running' ? 'warn' : 'ko')) . '">' . View::e($run['status']) . '</span></td>'
+            . '<td>' . View::e((string) $run['rows_written']) . '</td><td class="muted">' . View::e((string) $run['message']) . '</td></tr>';
+    }
+    echo '</tbody></table>';
+
+    $anomalies = array_slice($repository->anomalies(50), 0, 10);
+    echo '<h2>Anomalies ouvertes</h2>';
+    if ($anomalies === []) {
+        echo '<p class="muted">Aucune anomalie ouverte.</p>';
+    } else {
+        echo '<table><thead><tr><th>Gravité</th><th>Type</th><th>Fiche</th><th>Message</th><th>Détectée</th></tr></thead><tbody>';
+        foreach ($anomalies as $anomalie) {
+            echo '<tr><td><span class="tag ' . ($anomalie['gravite'] === 'bloquante' ? 'ko' : 'warn') . '">' . View::e($anomalie['gravite']) . '</span></td>'
+                . '<td>' . View::e($anomalie['type']) . '</td>'
+                . '<td>' . View::e((string) $anomalie['numero_fiche']) . '</td>'
+                . '<td>' . View::e($anomalie['message']) . '</td>'
+                . '<td class="muted">' . View::e($anomalie['detectee_le']) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+} elseif ($page === 'certifications') {
+    $filters = [
+        'q' => trim((string) ($_GET['q'] ?? '')),
+        'code' => trim((string) ($_GET['code'] ?? '')),
+        'niveau' => trim((string) ($_GET['niveau'] ?? '')),
+        'etat' => trim((string) ($_GET['etat'] ?? '')),
+        'certificateur' => trim((string) ($_GET['certificateur'] ?? '')),
+        'inactives' => isset($_GET['inactives']),
+    ];
+    $pageNum = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = 25;
+    $rows = $repository->search($filters, $perPage, ($pageNum - 1) * $perPage);
+    $total = $repository->total($filters);
+
+    echo '<h1>Certifications</h1><form class="filters" method="get">';
+    echo '<input type="hidden" name="p" value="certifications">';
+    echo '<input name="q" placeholder="Intitulé" value="' . View::e($filters['q']) . '">';
+    echo '<input name="code" placeholder="Code fiche" value="' . View::e($filters['code']) . '">';
+    echo '<select name="niveau"><option value="">Tous niveaux</option>';
+    foreach ($repository->niveaux() as $niveau) {
+        $selected = $filters['niveau'] === (string) $niveau ? ' selected' : '';
+        echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($niveau) . '</option>';
+    }
+    echo '</select><select name="etat"><option value="">Tous états</option>';
+    foreach (['ACTIVE' => 'Actives', 'INACTIVE' => 'Inactives'] as $value => $label) {
+        $selected = $filters['etat'] === $value ? ' selected' : '';
+        echo '<option value="' . $value . '"' . $selected . '>' . $label . '</option>';
+    }
+    echo '</select><select name="certificateur"><option value="">Tous certificateurs</option>';
+    foreach ($repository->certificateurs() as $certificateur) {
+        $selected = $filters['certificateur'] === (string) $certificateur['siret'] ? ' selected' : '';
+        echo '<option value="' . View::e($certificateur['siret']) . '"' . $selected . '>'
+            . View::e(mb_substr((string) $certificateur['nom'], 0, 40)) . ' (' . (int) $certificateur['nb'] . ')</option>';
+    }
+    echo '</select><button type="submit">Filtrer</button>';
+    echo '<a href="?p=certifications" style="align-self:center;font-size:13px">Réinitialiser</a></form>';
+    echo '<p class="muted">' . (int) $total . ' fiche(s).</p>';
+    echo '<table><thead><tr><th></th><th>Code</th><th>Intitulé</th><th>Niveau</th><th>Type</th><th>Certificateur</th><th>État</th><th>Comp.</th><th>REAC</th><th>Fin</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        $favori = $repository->isFavori($operatorId, (string) $row['numero_fiche']);
+        echo '<tr><td><form method="post" style="margin:0">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="favori"><input type="hidden" name="numero" value="' . View::e($row['numero_fiche']) . '">'
+            . '<button class="small ' . ($favori ? '' : 'ghost') . '" title="Favori">' . ($favori ? '★' : '☆') . '</button></form></td>'
+            . '<td><a href="?p=fiche&amp;n=' . urlencode((string) $row['numero_fiche']) . '">' . View::e($row['numero_fiche']) . '</a></td>'
+            . '<td>' . View::e($row['intitule']) . '</td>'
+            . '<td>' . View::e((string) $row['niveau_code']) . '</td>'
+            . '<td class="muted">' . View::e((string) $row['type_enregistrement']) . '</td>'
+            . '<td class="muted">' . View::e((string) ($row['certificateurs'] ?? '—')) . '</td>'
+            . '<td><span class="tag ' . ($row['actif'] === 'ACTIVE' ? 'ok' : 'ko') . '">' . View::e((string) $row['actif']) . '</span></td>'
+            . '<td>' . (int) $row['nb_competences'] . '</td>'
+            . '<td>' . (!empty($row['reac']) ? '<span class="tag ok">oui</span>' : '<span class="tag">non</span>') . '</td>'
+            . '<td class="muted">' . View::e((string) $row['date_fin_enregistrement']) . '</td></tr>';
+    }
+    echo '</tbody></table>';
+    if ($total > $perPage) {
+        echo '<p>';
+        $lastPage = (int) ceil($total / $perPage);
+        for ($i = 1; $i <= $lastPage; $i++) {
+            $query = http_build_query(['p' => 'certifications', 'q' => $filters['q'], 'code' => $filters['code'], 'niveau' => $filters['niveau'], 'etat' => $filters['etat'], 'certificateur' => $filters['certificateur'], 'page' => $i]);
+            echo '<a href="?' . $query . '" style="margin-right:.4rem">' . $i . '</a>';
+        }
+        echo '</p>';
+    }
+} elseif ($page === 'fiche') {
+    $numero = (string) ($_GET['n'] ?? '');
+    $fiche = $repository->ficheAdmin($numero);
+    if ($fiche === null) {
+        echo '<div class="err">Fiche inconnue : ' . View::e($numero) . '</div>';
+    } else {
+        $nbSf = 0;
+        $nbSavoirs = 0;
+        $nbCriteres = 0;
+        foreach ($fiche['competences'] as $competence) {
+            $nbSf += count($competence['savoir_faire']);
+            $nbSavoirs += count($competence['savoirs']);
+            $nbCriteres += count($competence['criteres']);
+        }
+        $document = $fiche['reac_documents'][0] ?? null;
+
+        echo '<p><a href="?p=certifications">&larr; Liste</a></p>';
+        echo '<h1>' . View::e($fiche['numero_fiche']) . ' — ' . View::e($fiche['intitule']) . '</h1>';
+        echo '<p class="muted">' . View::e((string) $fiche['niveau_libelle']) . ' · ' . View::e((string) $fiche['type_intitule'])
+            . ' · <span class="tag ' . ($fiche['actif'] === 'ACTIVE' ? 'ok' : 'ko') . '">' . View::e((string) $fiche['actif']) . '</span>'
+            . ($fiche['disparue'] ? ' <span class="tag ko">disparue de l export</span>' : '') . '</p>';
+
+        echo '<div class="card" style="margin-bottom:1rem"><table style="box-shadow:none">';
+        $lignes = [
+            'Identifiant interne' => $fiche['id_fiche'],
+            'Intitulé abrégé' => $fiche['intitule_court'],
+            'Type d enregistrement' => $fiche['type_enregistrement'],
+            'Validation partielle' => $fiche['validation_partielle'],
+            'Décision' => $fiche['date_decision'],
+            'Effet' => $fiche['date_effet'],
+            'Fin d enregistrement' => $fiche['date_fin_enregistrement'],
+            'Dernier JO' => $fiche['date_dernier_jo'],
+            'Première apparition' => $fiche['first_seen_at'],
+            'Dernière apparition' => $fiche['last_seen_at'],
+        ];
+        foreach ($lignes as $label => $valeur) {
+            if ($valeur === null || $valeur === '') {
+                continue;
+            }
+            echo '<tr><th style="width:220px">' . View::e($label) . '</th><td>' . View::e((string) $valeur) . '</td></tr>';
+        }
+        echo '</table></div>';
+
+        echo '<h2>Certificateur</h2>';
+        if ($fiche['certificateurs'] === []) {
+            echo '<p class="muted">Aucun certificateur rattaché : relancer l import.</p>';
+        } else {
+            echo '<table><thead><tr><th>Nom</th><th>SIRET</th></tr></thead><tbody>';
+            foreach ($fiche['certificateurs'] as $certificateur) {
+                echo '<tr><td>' . View::e((string) $certificateur['nom']) . '</td><td class="muted">' . View::e((string) $certificateur['siret']) . '</td></tr>';
+            }
+            echo '</tbody></table>';
+        }
+
+        echo '<h2>Classements</h2>';
+        foreach (['rome' => 'ROME', 'nsf' => 'NSF', 'formacode' => 'Formacode'] as $cle => $titre) {
+            echo '<div style="margin-bottom:.4rem"><strong>' . $titre . '</strong> : ';
+            if ($fiche[$cle] === []) {
+                echo '<span class="muted">non renseigné</span>';
+            } else {
+                $morceaux = [];
+                foreach ($fiche[$cle] as $item) {
+                    $morceaux[] = '<span class="tag">' . View::e((string) $item['code']) . '</span> ' . View::e((string) $item['libelle']);
+                }
+                echo implode(' · ', $morceaux);
+            }
+            echo '</div>';
+        }
+        if ($fiche['voies'] !== []) {
+            echo '<div><strong>Voies d accès</strong> : ';
+            $voies = [];
+            foreach ($fiche['voies'] as $voie) {
+                $voies[] = View::e((string) $voie['libelle']);
+            }
+            echo implode(' · ', $voies) . '</div>';
+        }
+        if ($fiche['correspondances'] !== []) {
+            echo '<div><strong>Correspondances</strong> : ';
+            $corrs = [];
+            foreach ($fiche['correspondances'] as $corr) {
+                $corrs[] = View::e((string) $corr['ancienne_certif']) . ' &rarr; ' . View::e((string) $corr['nouvelle_certif']);
+            }
+            echo implode(' · ', array_unique($corrs)) . '</div>';
+        }
+        if (!empty($fiche['idcc'])) {
+            echo '<div><strong>Conventions collectives</strong> : ';
+            $idccs = [];
+            foreach ($fiche['idcc'] as $ligne) {
+                $idccs[] = 'IDCC ' . View::e((string) $ligne['code']) . ' ' . View::e((string) $ligne['libelle']);
+            }
+            echo implode(' · ', $idccs) . '</div>';
+        }
+        if (!empty($fiche['partenaires'])) {
+            echo '<div><strong>Partenaires</strong> : ';
+            $noms = [];
+            foreach ($fiche['partenaires'] as $ligne) {
+                $noms[] = View::e((string) $ligne['nom']);
+            }
+            echo implode(' · ', $noms) . '</div>';
+        }
+        if (!empty($fiche['lien_url_description'])) {
+            echo '<div><strong>Description officielle</strong> : <a href="' . View::e((string) $fiche['lien_url_description']) . '" rel="noreferrer noopener" target="_blank">'
+                . View::e((string) $fiche['lien_url_description']) . '</a></div>';
+        }
+
+        $textes = [
+            'Objectifs et contexte' => $fiche['objectifs_contexte'] ?? null,
+            'Activités visées' => $fiche['activites_visees'] ?? null,
+            'Capacités attestées' => $fiche['capacites_attestees'] ?? null,
+            'Secteurs d activité' => $fiche['secteurs_activite'] ?? null,
+            'Types d emploi accessibles' => $fiche['type_emploi_accessibles'] ?? null,
+            'Réglementations d activité' => $fiche['reglementations_activites'] ?? null,
+            'Prérequis à l entrée en formation' => $fiche['prerequis_entree'] ?? null,
+            'Prérequis à la validation' => $fiche['prerequis_validation'] ?? null,
+            'Modalités de renouvellement' => $fiche['modalites_renouvellement'] ?? null,
+            'Périmètre de validation partielle' => $fiche['validation_partielle_perimetre'] ?? null,
+        ];
+        $aTexte = false;
+        foreach ($textes as $titre => $valeur) {
+            if ($valeur === null || trim((string) $valeur) === '') {
+                continue;
+            }
+            if (!$aTexte) {
+                echo '<h2>Contenu de la fiche (XML)</h2>';
+                $aTexte = true;
+            }
+            echo '<details style="margin-bottom:.5rem"><summary><strong>' . View::e($titre) . '</strong></summary>'
+                . '<div class="muted" style="white-space:pre-line;margin:.4rem 0 0 1rem">' . View::e((string) $valeur) . '</div></details>';
+        }
+        $complements = [];
+        if (!empty($fiche['niveau_maitrise'])) {
+            $complements[] = 'Niveau de maîtrise : ' . View::e((string) $fiche['niveau_maitrise']);
+        }
+        if (!empty($fiche['duree_enregistrement_mois'])) {
+            $complements[] = 'Durée d enregistrement : ' . (int) $fiche['duree_enregistrement_mois'] . ' mois';
+        }
+        if (!empty($fiche['duree_validite_mois'])) {
+            $complements[] = 'Durée de validité : ' . (int) $fiche['duree_validite_mois'] . ' mois';
+        }
+        if (!empty($fiche['date_publication'])) {
+            $complements[] = 'Publication : ' . View::e((string) $fiche['date_publication']);
+        }
+        if (!empty($fiche['date_limite_delivrance'])) {
+            $complements[] = 'Limite de délivrance : ' . View::e((string) $fiche['date_limite_delivrance']);
+        }
+        if ($complements !== []) {
+            echo '<p class="muted">' . implode(' · ', $complements) . '</p>';
+        }
+
+        echo '<h2>Référentiel REAC</h2>';
+        if ($document === null) {
+            $pdfPossible = ReacImporter::conversionDisponible();
+            echo '<div class="card"><p><span class="tag warn">REAC absent</span> Aucun référentiel chargé pour cette fiche : '
+                . 'les compétences ne peuvent pas être détaillées.</p>';
+            echo '<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.6rem">';
+            echo '<form method="post" enctype="multipart/form-data" action="index.php?p=fiche&amp;n=' . urlencode($numero) . '" style="display:flex;gap:.5rem;align-items:center">'
+                . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="reac_upload"><input type="hidden" name="numero" value="' . View::e($numero) . '">'
+                . '<input type="file" name="reac" accept="' . ($pdfPossible ? 'application/pdf,.txt' : '.txt,text/plain') . '" required>'
+                . '<button type="submit">' . ($pdfPossible ? 'Importer le PDF ou le texte' : 'Importer le texte') . '</button></form>';
+            if ($pdfPossible) {
+                echo '<form method="post" action="index.php?p=fiche&amp;n=' . urlencode($numero) . '">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="reac_fetch"><input type="hidden" name="numero" value="' . View::e($numero) . '">'
+                    . '<button class="ghost" type="submit">Télécharger depuis France Compétences</button></form>';
+            }
+            echo '</div>';
+            echo '<p class="muted" style="margin-top:.5rem">Le PDF est converti sur le serveur : pdftotext ou Ghostscript s ils sont presents, sinon extracteur PHP integre. Si le texte obtenu reste inexploitable (PDF scanne), deposer la version .txt. 25 Mo maximum.</p>';
+            echo '</div>';
+        } else {
+            echo '<div class="card"><p><span class="tag ok">REAC chargé</span> '
+                . View::e((string) $document['statut']) . ' · source ' . View::e((string) $document['source_kind'])
+                . ' · ' . View::e((string) $document['created_at']) . '</p>';
+            echo '<p class="muted">Fichier : tmp/' . View::e((string) $document['fichier'])
+                . ' · empreinte ' . View::e(substr((string) $document['file_sha256'], 0, 16)) . '…'
+                . ' · parseur ' . View::e((string) $document['parser_version']) . '</p>';
+            echo '<p>' . $nbCriteres . ' critères, ' . $nbSf . ' savoir-faire, ' . $nbSavoirs . ' savoirs, '
+                . count($fiche['competences']) . ' compétences rapprochées.</p>';
+            echo '<form method="post" enctype="multipart/form-data" action="index.php?p=fiche&amp;n=' . urlencode($numero) . '">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="reac_upload"><input type="hidden" name="numero" value="' . View::e($numero) . '">'
+                . '<input type="file" name="reac" accept="' . (ReacImporter::conversionDisponible() ? 'application/pdf,.txt' : '.txt') . '" required> '
+                . '<button class="ghost small" type="submit">Remplacer le référentiel</button></form>';
+            echo '</div>';
+        }
+
+        echo '<h2>Blocs de compétences</h2>';
+        foreach ($fiche['blocs'] as $bloc) {
+            echo '<div class="card" style="margin-bottom:.6rem"><strong>' . View::e($bloc['code']) . '</strong> ' . View::e($bloc['libelle']);
+            if (!empty($bloc['duree_epreuve_min'])) {
+                echo ' <span class="tag">' . (int) $bloc['duree_epreuve_min'] . ' min</span>';
+            }
+            foreach (['activites_visees' => 'Activités visées', 'liste_competences' => 'Liste des compétences', 'modalites_evaluation' => 'Modalités d évaluation', 'prerequis_entree' => 'Prérequis', 'prerequis_validation' => 'Prérequis de validation'] as $champ => $titre) {
+                $valeur = $bloc[$champ] ?? null;
+                if ($valeur === null || trim((string) $valeur) === '') {
+                    continue;
+                }
+                if ($champ === 'liste_competences') {
+                    $lignesBloc = View::liste((string) $valeur);
+                    echo '<details open style="margin-top:.3rem"><summary class="muted">' . View::e($titre) . ' — ' . count($lignesBloc) . '</summary>';
+                    echo '<ol style="margin:.4rem 0 0 1.4rem;padding:0">';
+                    foreach ($lignesBloc as $ligneBloc) {
+                        echo '<li style="margin:.3rem 0">' . View::e($ligneBloc) . '</li>';
+                    }
+                    echo '</ol></details>';
+                    continue;
+                }
+                echo '<details style="margin-top:.3rem"><summary class="muted">' . View::e($titre) . '</summary>'
+                    . '<div class="muted" style="white-space:pre-line;margin:.3rem 0 0 1rem">' . View::e((string) $valeur) . '</div></details>';
+            }
+            echo '</div>';
+        }
+
+        echo '<h2>Compétences</h2>';
+        foreach ($fiche['competences'] as $competence) {
+            $lien = $competence['lien'];
+            echo '<div class="card" style="margin-bottom:.8rem">';
+            echo '<strong>C' . (int) $competence['ordre'] . '</strong> ' . View::e($competence['libelle']);
+            echo '<div style="margin:.4rem 0">';
+            if ($lien === null) {
+                echo '<span class="tag ko">aucun REAC rapproché</span>';
+            } elseif ((int) $lien['valide'] === 1) {
+                echo '<span class="tag ok">REAC n°' . (int) $lien['reac_numero'] . ' validé</span>';
+            } else {
+                echo '<span class="tag warn">proposition REAC n°' . (int) $lien['reac_numero'] . ' (' . View::e((string) $lien['methode']) . ' ' . View::e((string) $lien['score']) . ')</span> ';
+                echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="valider_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+                    . '<button class="small">Valider</button></form> ';
+                echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="refuser_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+                    . '<button class="small danger">Refuser</button></form>';
+            }
+            echo '</div>';
+            if ($competence['criteres'] !== []) {
+                echo '<details><summary class="muted">Critères (' . count($competence['criteres']) . ')</summary><ul class="items">';
+                foreach ($competence['criteres'] as $item) {
+                    echo '<li>' . View::e($item) . '</li>';
+                }
+                echo '</ul></details>';
+            }
+            if ($competence['savoir_faire'] !== []) {
+                echo '<details><summary class="muted">Savoir-faire (' . count($competence['savoir_faire']) . ')</summary><ul class="items">';
+                foreach ($competence['savoir_faire'] as $item) {
+                    echo '<li>' . View::e($item) . '</li>';
+                }
+                echo '</ul></details>';
+            }
+            if ($competence['savoirs'] !== []) {
+                echo '<details><summary class="muted">Savoirs (' . count($competence['savoirs']) . ')</summary><ul class="items">';
+                foreach ($competence['savoirs'] as $item) {
+                    echo '<li>' . View::e($item) . '</li>';
+                }
+                echo '</ul></details>';
+            }
+            echo '</div>';
+        }
+    }
+} elseif ($page === 'liens') {
+    $numero = trim((string) ($_GET['n'] ?? ''));
+    $liens = $repository->liensAValider($numero === '' ? null : $numero);
+    echo '<h1>Liens REAC à valider</h1>';
+    echo '<form class="filters" method="get"><input type="hidden" name="p" value="liens">'
+        . '<input name="n" placeholder="Code fiche" value="' . View::e($numero) . '"><button type="submit">Filtrer</button></form>';
+    echo '<p class="muted">' . count($liens) . ' proposition(s). Un lien validé devient exploitable ; un lien refusé est supprimé.</p>';
+    echo '<table><thead><tr><th>Fiche</th><th>Bloc</th><th>Compétence RNCP</th><th>Compétence REAC</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
+    foreach ($liens as $lien) {
+        echo '<tr><td>' . View::e($lien['numero_fiche']) . '</td><td>' . View::e($lien['bloc_code']) . '</td>'
+            . '<td>' . View::e($lien['competence_rncp']) . '</td>'
+            . '<td>n°' . (int) $lien['numero_reac'] . ' ' . View::e($lien['competence_reac']) . '</td>'
+            . '<td>' . View::e($lien['methode']) . '</td><td>' . View::e((string) $lien['score']) . '</td>'
+            . '<td style="white-space:nowrap"><form method="post" style="display:inline">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="valider_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+            . '<button class="small">Valider</button></form> <form method="post" style="display:inline">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="refuser_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+            . '<button class="small danger">Refuser</button></form></td></tr>';
+    }
+    echo '</tbody></table>';
+} elseif ($page === 'etiquettes') {
+    $propositions = $repository->propositions();
+    echo '<h1>Étiquettes proposées</h1>';
+    echo '<p class="muted">Propositions issues des règles de libellé. Aucune affectation n est appliquée avant acceptation.</p>';
+    if ($propositions === []) {
+        echo '<p class="muted">Aucune proposition en attente.</p>';
+    } else {
+        echo '<table><thead><tr><th>Fiche</th><th>Compétence</th><th>Étiquette</th><th>Méthode</th><th>Score</th><th></th></tr></thead><tbody>';
+        foreach ($propositions as $proposition) {
+            echo '<tr><td>' . View::e((string) $proposition['numero_fiche']) . '</td>'
+                . '<td>' . View::e((string) ($proposition['competence'] ?? $proposition['savoir_faire'])) . '</td>'
+                . '<td>' . View::e($proposition['etiquette_code']) . '</td>'
+                . '<td>' . View::e($proposition['methode']) . '</td><td>' . View::e((string) $proposition['score']) . '</td>'
+                . '<td style="white-space:nowrap"><form method="post" style="display:inline">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
+                . '<input type="hidden" name="statut" value="acceptee"><button class="small">Accepter</button></form> '
+                . '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="etiquette"><input type="hidden" name="id" value="' . (int) $proposition['id'] . '">'
+                . '<input type="hidden" name="statut" value="refusee"><button class="small danger">Refuser</button></form></td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+} elseif ($page === 'imports') {
+    echo '<h1>Imports</h1>';
+    echo '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.2rem">';
+    echo '<form method="post" action="import.php">' . View::csrfField($csrf)
+        . '<input type="hidden" name="etape" value="csv">'
+        . '<button type="submit">Relancer l import CSV</button></form>';
+    echo '<form method="post" action="import.php">' . View::csrfField($csrf)
+        . '<input type="hidden" name="etape" value="xml">'
+        . '<button class="ghost" type="submit">Relancer le complément XML</button></form>';
+    echo '</div>';
+    echo '<p class="muted">Chaque relance télécharge l export du jour et l applique. Le CSV pose le socle, '
+        . 'l XML complète les fiches existantes ; l XML ne crée aucune fiche.</p>';
+
+    echo '<h2>Archives téléchargées</h2>';
+    $dossierTmp = rtrim((string) $config['paths']['tmp'], '/');
+    $familles = [
+        'Socle CSV' => glob($dossierTmp . '/export-fiches-csv-*.zip') ?: [],
+        'Complément XML' => glob($dossierTmp . '/export-fiches-rncp-*.zip') ?: [],
+    ];
+    $aucune = true;
+    foreach ($familles as $libelle => $archives) {
+        if ($archives === []) {
+            continue;
+        }
+        $aucune = false;
+        usort($archives, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
+        echo '<h3>' . View::e($libelle) . '</h3>';
+        echo '<table><thead><tr><th>Archive</th><th>Taille</th><th>Téléchargée le</th><th></th></tr></thead><tbody>';
+        foreach (array_slice($archives, 0, 8) as $archive) {
+            $taille = (int) filesize($archive);
+            echo '<tr><td>' . View::e(basename($archive)) . '</td>'
+                . '<td>' . number_format($taille / 1048576, 1, ',', ' ') . ' Mo</td>'
+                . '<td class="muted">' . View::e(date('Y-m-d H:i', (int) filemtime($archive))) . '</td>'
+                . '<td><a href="?dl=' . urlencode(basename($archive)) . '">Télécharger</a></td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+    if ($aucune) {
+        echo '<p class="muted">Aucune archive conservée dans tmp/.</p>';
+    } else {
+        echo '<p class="muted">Les archives restent dans tmp/, hors racine web ; ce lien est la seule voie d accès.</p>';
+        echo '<p class="muted">L avancement de chaque tranche du cron se lit dans <a href="?p=journal">Journal</a>.</p>';
+    }
+
+    echo '<h2>Historique des runs</h2><table><thead><tr><th>Source</th><th>Date source</th><th>Début</th><th>Fin</th><th>Statut</th><th>Lues</th><th>Écrites</th><th>Message</th></tr></thead><tbody>';
+    foreach ($repository->imports(50) as $run) {
+        echo '<tr><td>' . View::e($run['source_kind']) . '</td><td>' . View::e((string) $run['source_date']) . '</td>'
+            . '<td>' . View::e($run['started_at']) . '</td><td>' . View::e((string) $run['finished_at']) . '</td>'
+            . '<td><span class="tag ' . ($run['status'] === 'ok' ? 'ok' : ($run['status'] === 'running' ? 'warn' : 'ko')) . '">' . View::e($run['status']) . '</span></td>'
+            . '<td>' . View::e((string) $run['rows_read']) . '</td><td>' . View::e((string) $run['rows_written']) . '</td>'
+            . '<td class="muted">' . View::e((string) $run['message']) . '</td></tr>';
+    }
+    echo '</tbody></table>';
+} elseif ($page === 'maj') {
+    $updaterMaj = new Updater($config, dirname(__DIR__));
+    echo '<h1>Mise à jour</h1>';
+    echo '<h2>Version en cours : ' . View::e($updaterMaj->versionInstallee()) . '</h2>';
+    $dateVersion = $updaterMaj->dateVersion();
+    echo '<p class="muted">version.txt' . ($dateVersion !== null ? ' écrit le ' . View::e(date('Y-m-d H:i', $dateVersion)) : ' sans date') . '. L archive est téléchargée, son empreinte SHA-256 vérifiée, puis présentée avant toute écriture.</p>';
+    $journalInstalle = $updaterMaj->journalInstalle(8000);
+    if ($journalInstalle === '') {
+        echo '<p class="muted">CHANGELOG.md absent à la racine du projet.</p>';
+    } else {
+        echo '<h2>Journal des versions installé</h2>';
+        echo '<pre class="journal" style="max-height:26rem;overflow:auto">' . View::e($journalInstalle) . '</pre>';
+        echo '<p class="muted">Début du fichier CHANGELOG.md ; le détail des versions suivantes reste dans le fichier.</p>';
+    }
+    $cheminMaj = (string) ($_SESSION['maj_archive'] ?? '');
+    $analyseMaj = null;
+    if ($cheminMaj !== '' && is_file($cheminMaj)) {
+        try {
+            $analyseMaj = $updaterMaj->analyser($cheminMaj);
+        } catch (Throwable $e) {
+            echo '<div class="err">Archive illisible : ' . View::e($e->getMessage()) . '</div>';
+        }
+    }
+    if (is_array($analyseMaj)) {
+        echo '<h2>Archive préparée — version ' . View::e($analyseMaj['version'] !== '' ? $analyseMaj['version'] : 'non précisée') . '</h2>';
+        echo '<p class="muted">' . $analyseMaj['total'] . ' fichier(s) dans l archive · '
+            . count($analyseMaj['modifies']) . ' à remplacer · ' . count($analyseMaj['ajoutes']) . ' nouveau(x) · '
+            . $analyseMaj['identiques'] . ' identique(s).</p>';
+        if ($analyseMaj['modifies'] !== [] || $analyseMaj['ajoutes'] !== []) {
+            echo '<table><thead><tr><th>Fichier</th><th>État</th></tr></thead><tbody>';
+            foreach ($analyseMaj['ajoutes'] as $fichierMaj) {
+                echo '<tr><td>' . View::e($fichierMaj) . '</td><td><span class="tag warn">nouveau</span></td></tr>';
+            }
+            foreach ($analyseMaj['modifies'] as $fichierMaj) {
+                echo '<tr><td>' . View::e($fichierMaj) . '</td><td><span class="tag ko">remplacé</span></td></tr>';
+            }
+            echo '</tbody></table>';
+        }
+        if ($analyseMaj['journal'] !== '') {
+            echo '<h2>Journal des versions de l archive</h2>';
+            echo '<pre class="journal">' . View::e(mb_substr($analyseMaj['journal'], 0, 6000)) . '</pre>';
+        }
+        echo '<h2>Aperçu du README</h2>';
+        if (trim($analyseMaj['readme']) === '') {
+            echo '<p class="muted">Archive sans README.</p>';
+        } else {
+            echo '<pre class="journal">' . View::e(mb_substr($analyseMaj['readme'], 0, 16000)) . '</pre>';
+        }
+        echo '<div style="display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap">';
+        echo '<form method="post">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="maj_appliquer">'
+            . '<button type="submit">Appliquer la mise à jour</button></form>';
+        echo '<form method="post">' . View::csrfField($csrf)
+            . '<input type="hidden" name="action" value="maj_annuler">'
+            . '<button class="ghost" type="submit">Abandonner</button></form>';
+        echo '</div>';
+        echo '<p class="muted">config.php et tmp/ ne sont jamais remplacés ; les fichiers écrasés sont copiés dans tmp/updates/ avant écriture.</p>';
+    } else {
+        echo '<form method="post" class="filters">' . View::csrfField($csrf);
+        echo '<input type="hidden" name="action" value="maj_preparer">';
+        echo '<input type="url" name="url" placeholder="https://…/connecteur-rncp-tampon-v7.0.zip" style="flex:1;min-width:320px" required>';
+        echo '<input type="text" name="sha256" placeholder="empreinte SHA-256 (64 caractères)" style="min-width:320px" required>';
+        echo '<button type="submit">Télécharger et vérifier</button></form>';
+        echo '<h2>Ou déposer l archive</h2>';
+        echo '<form method="post" enctype="multipart/form-data" class="filters">' . View::csrfField($csrf);
+        echo '<input type="hidden" name="action" value="maj_televerser">';
+        echo '<input type="file" name="archive" accept=".zip,application/zip" style="flex:1;min-width:320px" required>';
+        echo '<button type="submit">Envoyer l archive</button></form>';
+        echo '<p class="muted">Le fichier est enregistré dans tmp/updates/, empreinte calculée, puis présenté avant toute écriture. Aucune URL ni empreinte à saisir.</p>';
+        echo '<p class="muted">Voie par URL : l empreinte est obligatoire, elle garantit que l archive reçue est bien celle annoncée. '
+            . 'Aucune écriture n a lieu avant la validation de l aperçu.</p>';
+    }
+} elseif ($page === 'mail') {
+    $reglageCron = (array) ($config['cron'] ?? []);
+    $adresseCron = trim((string) ($reglageCron['to'] ?? ''));
+    $adresseOperateur = trim((string) ($config['security']['operator_email'] ?? ''));
+    $adresseEffective = CronMail::destinataire($config);
+    echo '<h1>Mail</h1>';
+    echo '<p class="muted">Les résumés du cron partent vers cette adresse. Un test manuel vérifie que le serveur accepte l envoi, sans attendre le prochain passage.</p>';
+    echo '<table><tbody>';
+    echo '<tr><th style="width:220px">Fonction mail()</th><td>'
+        . (CronMail::disponible() ? '<span class="tag ok">disponible</span>' : '<span class="tag ko">désactivée</span>') . '</td></tr>';
+    echo '<tr><th>Destinataire des résumés</th><td>' . View::e($adresseEffective !== '' ? $adresseEffective : 'aucun') . '</td></tr>';
+    echo '<tr><th>Origine de l adresse</th><td>' . View::e(
+        $adresseCron !== '' ? 'rubrique cron.to'
+            : ($adresseOperateur !== '' ? 'security.operator_email' : 'non renseignée')
+    ) . '</td></tr>';
+    echo '<tr><th>Expéditeur</th><td>' . View::e(CronMail::expediteur($config)) . '</td></tr>';
+    echo '<tr><th>Mode</th><td>' . View::e((string) ($reglageCron['mode'] ?? 'toujours'))
+        . ' <span class="muted">(toujours · erreurs · fin)</span></td></tr>';
+    echo '</tbody></table>';
+    echo '<h2>Test manuel</h2>';
+    echo '<form method="post" class="filters">' . View::csrfField($csrf);
+    echo '<input type="hidden" name="action" value="mail_test">';
+    echo '<input type="email" name="adresse" value="' . View::e($adresseEffective) . '" placeholder="adresse de test" style="min-width:300px">';
+    echo '<button type="submit">Envoyer un message de test</button></form>';
+    echo '<p class="muted">Le message part immédiatement. S il est accepté mais n arrive pas, vérifier les indésirables, '
+        . 'puis les filtres anti-spam de l hébergement et la cohérence du domaine de l expéditeur.</p>';
+} elseif ($page === 'journal') {
+    $journal = new Journal($config);
+    $choix = [200, 1000, 5000, 20000];
+    $nombre = (int) ($_GET['n'] ?? 1000);
+    if (!in_array($nombre, $choix, true)) {
+        $nombre = 1000;
+    }
+    $filtre = trim((string) ($_GET['q'] ?? ''));
+    echo '<h1>Journal du cron</h1>';
+    if (!$journal->present()) {
+        echo '<p class="muted">Aucun fichier tmp/cron.log : il sera créé au premier passage du cron.</p>';
+    } else {
+        echo '<p class="muted">tmp/cron.log · ' . number_format($journal->taille() / 1024, 0, ',', ' ') . ' Ko';
+        if ($journal->modifie() !== null) {
+            echo ' · dernière écriture le ' . View::e(date('Y-m-d H:i:s', (int) $journal->modifie()));
+        }
+        echo '</p>';
+        echo '<form method="get" class="filters"><input type="hidden" name="p" value="journal">';
+        echo '<select name="n">';
+        foreach ($choix as $option) {
+            echo '<option value="' . $option . '"' . ($option === $nombre ? ' selected' : '') . '>'
+                . number_format($option, 0, ',', ' ') . ' dernières lignes</option>';
+        }
+        echo '</select>';
+        echo '<input type="search" name="q" value="' . View::e($filtre) . '" placeholder="Filtrer : Tranche, Position, erreur...">';
+        echo '<button type="submit">Afficher</button>';
+        echo '<a href="?journal=1&amp;n=' . $nombre . ($filtre !== '' ? '&amp;q=' . urlencode($filtre) : '')
+            . '" style="align-self:center;font-size:14px">Télécharger en .log</a></form>';
+        $extrait = $journal->dernieres($nombre, $filtre);
+        echo '<p class="muted">' . count($extrait['lignes']) . ' ligne(s) affichée(s)'
+            . ($filtre !== '' ? ' pour le filtre « ' . View::e($filtre) . ' »' : '')
+            . ($extrait['tronque'] ? ' — lecture limitée aux 8 derniers Mo du fichier' : '') . '.</p>';
+        echo '<pre class="journal">';
+        foreach ($extrait['lignes'] as $ligne) {
+            echo View::e($ligne) . "\n";
+        }
+        echo '</pre>';
+        echo '<p class="muted">Lecture depuis la fin du fichier, par blocs de 64 Ko : le journal n est jamais chargé en entier.</p>';
+    }
+} elseif ($page === 'favoris') {
+    $favoris = $repository->favoris($operatorId);
+    echo '<h1>Favoris</h1>';
+    if ($favoris === []) {
+        echo '<p class="muted">Aucun favori. Utiliser l étoile dans la liste des certifications.</p>';
+    } else {
+        echo '<table><thead><tr><th>Code</th><th>Intitulé</th><th>Niveau</th><th>État</th><th>Ajouté</th></tr></thead><tbody>';
+        foreach ($favoris as $favori) {
+            echo '<tr><td><a href="?p=fiche&amp;n=' . urlencode((string) $favori['numero_fiche']) . '">' . View::e($favori['numero_fiche']) . '</a></td>'
+                . '<td>' . View::e($favori['intitule']) . '</td><td>' . View::e((string) $favori['niveau_code']) . '</td>'
+                . '<td>' . View::e((string) $favori['actif']) . '</td><td class="muted">' . View::e($favori['cree_le']) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+} else {
+    echo '<div class="err">Page inconnue.</div>';
+}
+
+View::footer();

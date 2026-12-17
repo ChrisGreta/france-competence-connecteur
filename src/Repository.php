@@ -1,0 +1,343 @@
+<?php
+declare(strict_types=1);
+
+final class Repository
+{
+    public function __construct(private PDO $pdo) {}
+
+    public function search(array $filters, int $limit = 25, int $offset = 0): array
+    {
+        $where = ['1=1'];
+        $params = [];
+        if (($filters['q'] ?? '') !== '') {
+            $where[] = 'intitule_norm LIKE ?';
+            $params[] = '%' . $this->normalize((string) $filters['q']) . '%';
+        }
+        if (($filters['code'] ?? '') !== '') {
+            $where[] = 'numero_fiche LIKE ?';
+            $params[] = '%' . strtoupper((string) $filters['code']) . '%';
+        }
+        if (($filters['niveau'] ?? '') !== '') {
+            $where[] = 'niveau_code = ?';
+            $params[] = (string) $filters['niveau'];
+        }
+        if (($filters['etat'] ?? '') !== '') {
+            $where[] = 'actif = ?';
+            $params[] = (string) $filters['etat'];
+        }
+        if (!($filters['inactives'] ?? false)) {
+            $where[] = 'disparue = 0';
+        }
+        if (($filters['certificateur'] ?? '') !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM rncp_certification_certificateur cc WHERE cc.numero_fiche = c.numero_fiche AND cc.siret = ?)';
+            $params[] = (string) $filters['certificateur'];
+        }
+        $sql = 'SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, c.type_enregistrement, c.date_fin_enregistrement, c.disparue, '
+            . '(SELECT COUNT(*) FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche) AS nb_blocs, '
+            . '(SELECT COUNT(*) FROM rncp_competence k WHERE k.numero_fiche = c.numero_fiche) AS nb_competences, '
+            . '(SELECT GROUP_CONCAT(ct.nom SEPARATOR " / ") FROM rncp_certification_certificateur cc '
+            . 'JOIN rncp_certificateur ct ON ct.siret = cc.siret WHERE cc.numero_fiche = c.numero_fiche) AS certificateurs, '
+            . 'EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel")) AS reac '
+            . 'FROM rncp_certification c WHERE ' . implode(' AND ', $where)
+            . ' ORDER BY c.intitule LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function total(array $filters): int
+    {
+        $where = ['1=1'];
+        $params = [];
+        if (($filters['q'] ?? '') !== '') {
+            $where[] = 'intitule_norm LIKE ?';
+            $params[] = '%' . $this->normalize((string) $filters['q']) . '%';
+        }
+        if (($filters['niveau'] ?? '') !== '') {
+            $where[] = 'niveau_code = ?';
+            $params[] = (string) $filters['niveau'];
+        }
+        if (($filters['etat'] ?? '') !== '') {
+            $where[] = 'actif = ?';
+            $params[] = (string) $filters['etat'];
+        }
+        if (($filters['code'] ?? '') !== '') {
+            $where[] = 'numero_fiche LIKE ?';
+            $params[] = '%' . strtoupper((string) $filters['code']) . '%';
+        }
+        if (!($filters['inactives'] ?? false)) {
+            $where[] = 'disparue = 0';
+        }
+        if (($filters['certificateur'] ?? '') !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM rncp_certification_certificateur cc WHERE cc.numero_fiche = c.numero_fiche AND cc.siret = ?)';
+            $params[] = (string) $filters['certificateur'];
+        }
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM rncp_certification c WHERE ' . implode(' AND ', $where));
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function fiche(string $numero): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM rncp_certification WHERE numero_fiche = ?');
+        $stmt->execute([$numero]);
+        $fiche = $stmt->fetch();
+        if ($fiche === false) {
+            return null;
+        }
+        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY ordre');
+        $blocs->execute([$numero]);
+        $fiche['blocs'] = $blocs->fetchAll();
+
+        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.code AS bloc_code, b.ordre AS bloc_ordre, '
+            . 'l.valide, l.methode, l.score, rc.id AS reac_id, rc.numero AS reac_numero, rc.description, rc.contexte '
+            . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
+            . 'LEFT JOIN reac_lien l ON l.competence_id = c.id AND l.valide = 1 '
+            . 'LEFT JOIN reac_competence rc ON rc.id = l.reac_competence_id '
+            . 'WHERE c.numero_fiche = ? ORDER BY b.ordre, c.ordre');
+        $comp->execute([$numero]);
+        $competences = $comp->fetchAll();
+
+        $crit = $this->pdo->prepare('SELECT libelle FROM reac_critere WHERE reac_competence_id = ? ORDER BY ordre');
+        $sf = $this->pdo->prepare('SELECT libelle FROM reac_savoir_faire WHERE reac_competence_id = ? ORDER BY ordre');
+        $sav = $this->pdo->prepare('SELECT libelle FROM reac_savoir WHERE reac_competence_id = ? ORDER BY ordre');
+        foreach ($competences as $i => $competence) {
+            $competences[$i]['criteres'] = [];
+            $competences[$i]['savoir_faire'] = [];
+            $competences[$i]['savoirs'] = [];
+            if ($competence['reac_id'] !== null) {
+                $crit->execute([$competence['reac_id']]);
+                $competences[$i]['criteres'] = $crit->fetchAll(PDO::FETCH_COLUMN);
+                $sf->execute([$competence['reac_id']]);
+                $competences[$i]['savoir_faire'] = $sf->fetchAll(PDO::FETCH_COLUMN);
+                $sav->execute([$competence['reac_id']]);
+                $competences[$i]['savoirs'] = $sav->fetchAll(PDO::FETCH_COLUMN);
+            }
+        }
+        $fiche['competences'] = $competences;
+
+        $cert = $this->pdo->prepare('SELECT ct.siret, ct.nom FROM rncp_certification_certificateur cc '
+            . 'JOIN rncp_certificateur ct ON ct.siret = cc.siret WHERE cc.numero_fiche = ? ORDER BY ct.nom');
+        $cert->execute([$numero]);
+        $fiche['certificateurs'] = $cert->fetchAll();
+
+        foreach (['rome' => 'rncp_rome', 'nsf' => 'rncp_nsf', 'formacode' => 'rncp_formacode'] as $cle => $table) {
+            $stmt = $this->pdo->prepare('SELECT code, libelle FROM ' . $table . ' WHERE numero_fiche = ? ORDER BY code');
+            $stmt->execute([$numero]);
+            $fiche[$cle] = $stmt->fetchAll();
+        }
+
+        $voies = $this->pdo->prepare('SELECT libelle FROM rncp_voie_acces WHERE numero_fiche = ? ORDER BY libelle');
+        $voies->execute([$numero]);
+        $fiche['voies'] = $voies->fetchAll();
+
+        $corr = $this->pdo->prepare('SELECT numero_fiche, ancienne_certif, nouvelle_certif FROM rncp_correspondance '
+            . 'WHERE numero_fiche = ? OR ancienne_certif = ? OR nouvelle_certif = ? LIMIT 50');
+        $corr->execute([$numero, $numero, $numero]);
+        $fiche['correspondances'] = $corr->fetchAll();
+
+        $idcc = $this->pdo->prepare('SELECT code, libelle FROM rncp_idcc WHERE numero_fiche = ? ORDER BY code');
+        $idcc->execute([$numero]);
+        $fiche['idcc'] = $idcc->fetchAll();
+
+        $partenaires = $this->pdo->prepare('SELECT nom, siret FROM rncp_partenaire WHERE numero_fiche = ? ORDER BY nom');
+        $partenaires->execute([$numero]);
+        $fiche['partenaires'] = $partenaires->fetchAll();
+
+        $docs = $this->pdo->prepare('SELECT id, source_kind, source_url, fichier, file_sha256, nb_pages, parser_version, statut, created_at '
+            . 'FROM reac_document WHERE numero_fiche = ? ORDER BY id DESC');
+        $docs->execute([$numero]);
+        $fiche['reac_documents'] = $docs->fetchAll();
+
+        return $fiche;
+    }
+
+    public function stats(): array
+    {
+        return [
+            'certifications' => (int) $this->pdo->query('SELECT COUNT(*) FROM rncp_certification')->fetchColumn(),
+            'actives' => (int) $this->pdo->query("SELECT COUNT(*) FROM rncp_certification WHERE actif = 'ACTIVE'")->fetchColumn(),
+            'blocs' => (int) $this->pdo->query('SELECT COUNT(*) FROM rncp_bloc')->fetchColumn(),
+            'competences' => (int) $this->pdo->query('SELECT COUNT(*) FROM rncp_competence')->fetchColumn(),
+            'reac_documents' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_document')->fetchColumn(),
+            'liens_valides' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_lien WHERE valide = 1')->fetchColumn(),
+            'liens_a_valider' => (int) $this->pdo->query('SELECT COUNT(*) FROM reac_lien WHERE valide = 0')->fetchColumn(),
+            'anomalies_ouvertes' => (int) $this->pdo->query('SELECT COUNT(*) FROM audit_anomalie WHERE resolue_le IS NULL')->fetchColumn(),
+            'dernier_import' => $this->pdo->query('SELECT source_kind, started_at, status FROM audit_import ORDER BY id DESC LIMIT 1')->fetch(),
+        ];
+    }
+
+
+    public function ensureOperator(string $nom, string $email): int
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM sec_utilisateur WHERE email = ?');
+        $stmt->execute([$email]);
+        $id = $stmt->fetchColumn();
+        if ($id !== false) {
+            return (int) $id;
+        }
+        $insert = $this->pdo->prepare('INSERT INTO sec_utilisateur (nom, email, role, actif) VALUES (?,?,?,1)');
+        $insert->execute([$nom, $email, 'admin']);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function isFavori(int $utilisateurId, string $numero): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM bo_favori WHERE utilisateur_id = ? AND numero_fiche = ?');
+        $stmt->execute([$utilisateurId, $numero]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function toggleFavori(int $utilisateurId, string $numero): bool
+    {
+        if ($this->isFavori($utilisateurId, $numero)) {
+            $stmt = $this->pdo->prepare('DELETE FROM bo_favori WHERE utilisateur_id = ? AND numero_fiche = ?');
+            $stmt->execute([$utilisateurId, $numero]);
+            return false;
+        }
+        $stmt = $this->pdo->prepare('INSERT INTO bo_favori (utilisateur_id, numero_fiche, cree_le) VALUES (?,?,NOW())');
+        $stmt->execute([$utilisateurId, $numero]);
+        return true;
+    }
+
+    public function favoris(int $utilisateurId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, f.cree_le '
+            . 'FROM bo_favori f JOIN rncp_certification c ON c.numero_fiche = f.numero_fiche '
+            . 'WHERE f.utilisateur_id = ? ORDER BY f.cree_le DESC');
+        $stmt->execute([$utilisateurId]);
+        return $stmt->fetchAll();
+    }
+
+    public function imports(int $limit = 20): array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM audit_import ORDER BY started_at DESC LIMIT ' . (int) $limit);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function anomalies(int $limit = 50): array
+    {
+        $stmt = $this->pdo->prepare('SELECT a.*, c.intitule FROM audit_anomalie a '
+            . 'LEFT JOIN rncp_certification c ON c.numero_fiche = a.numero_fiche '
+            . 'WHERE a.resolue_le IS NULL ORDER BY FIELD(a.gravite, "bloquante", "majeure", "mineure", "info"), a.detectee_le DESC LIMIT ' . (int) $limit);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function liensAValider(?string $numero = null, int $limit = 200): array
+    {
+        $sql = 'SELECT l.id, l.methode, l.score, l.cree_le, c.numero_fiche, c.libelle AS competence_rncp, '
+            . 'b.code AS bloc_code, rc.numero AS numero_reac, rc.libelle AS competence_reac '
+            . 'FROM reac_lien l JOIN rncp_competence c ON c.id = l.competence_id '
+            . 'JOIN rncp_bloc b ON b.id = c.bloc_id JOIN reac_competence rc ON rc.id = l.reac_competence_id '
+            . 'WHERE l.valide = 0';
+        $params = [];
+        if ($numero !== null && $numero !== '') {
+            $sql .= ' AND c.numero_fiche = ?';
+            $params[] = $numero;
+        }
+        $sql .= ' ORDER BY c.numero_fiche, b.ordre, c.ordre LIMIT ' . (int) $limit;
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function validerLien(int $lienId): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE reac_lien SET valide = 1, commentaire = ? WHERE id = ?');
+        $stmt->execute(['validé depuis le backoffice', $lienId]);
+    }
+
+    public function refuserLien(int $lienId): void
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM reac_lien WHERE id = ? AND valide = 0');
+        $stmt->execute([$lienId]);
+    }
+
+    public function propositions(int $limit = 100): array
+    {
+        $stmt = $this->pdo->prepare('SELECT p.*, c.numero_fiche, c.libelle AS competence, sf.libelle AS savoir_faire '
+            . 'FROM ref_proposition p LEFT JOIN rncp_competence c ON c.id = p.competence_id '
+            . 'LEFT JOIN reac_savoir_faire sf ON sf.id = p.savoir_faire_id '
+            . 'WHERE p.statut = ? ORDER BY p.score DESC, p.proposee_le DESC LIMIT ' . (int) $limit);
+        $stmt->execute(['proposee']);
+        return $stmt->fetchAll();
+    }
+
+    public function traiterProposition(int $propositionId, string $statut, int $utilisateurId): void
+    {
+        if (!in_array($statut, ['acceptee', 'refusee'], true)) {
+            throw new RuntimeException('Statut inattendu.');
+        }
+        $stmt = $this->pdo->prepare('UPDATE ref_proposition SET statut = ?, traitee_par = ?, traitee_le = NOW() WHERE id = ? AND statut = ?');
+        $stmt->execute([$statut, $utilisateurId, $propositionId, 'proposee']);
+    }
+
+    public function ficheAdmin(string $numero): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM rncp_certification WHERE numero_fiche = ?');
+        $stmt->execute([$numero]);
+        $fiche = $stmt->fetch();
+        if ($fiche === false) {
+            return null;
+        }
+        $blocs = $this->pdo->prepare('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY ordre');
+        $blocs->execute([$numero]);
+        $fiche['blocs'] = $blocs->fetchAll();
+
+        $comp = $this->pdo->prepare('SELECT c.id, c.ordre, c.libelle, b.code AS bloc_code, b.ordre AS bloc_ordre '
+            . 'FROM rncp_competence c JOIN rncp_bloc b ON b.id = c.bloc_id '
+            . 'WHERE c.numero_fiche = ? ORDER BY b.ordre, c.ordre');
+        $comp->execute([$numero]);
+        $competences = $comp->fetchAll();
+
+        $lienParCompetence = [];
+        $stmtLien = $this->pdo->prepare('SELECT l.id, l.valide, l.methode, l.score, rc.id AS reac_id, rc.numero AS reac_numero, rc.description, rc.contexte '
+            . 'FROM reac_lien l JOIN reac_competence rc ON rc.id = l.reac_competence_id '
+            . 'WHERE l.competence_id = ? ORDER BY l.valide DESC, l.score DESC LIMIT 1');
+
+        $crit = $this->pdo->prepare('SELECT libelle FROM reac_critere WHERE reac_competence_id = ? ORDER BY ordre');
+        $sf = $this->pdo->prepare('SELECT libelle FROM reac_savoir_faire WHERE reac_competence_id = ? ORDER BY ordre');
+        $sav = $this->pdo->prepare('SELECT libelle FROM reac_savoir WHERE reac_competence_id = ? ORDER BY ordre');
+        foreach ($competences as $i => $competence) {
+            $stmtLien->execute([$competence['id']]);
+            $row = $stmtLien->fetch();
+            $competences[$i]['lien'] = $row === false ? null : $row;
+            $competences[$i]['criteres'] = [];
+            $competences[$i]['savoir_faire'] = [];
+            $competences[$i]['savoirs'] = [];
+            if ($row !== false) {
+                $crit->execute([$row['reac_id']]);
+                $competences[$i]['criteres'] = $crit->fetchAll(PDO::FETCH_COLUMN);
+                $sf->execute([$row['reac_id']]);
+                $competences[$i]['savoir_faire'] = $sf->fetchAll(PDO::FETCH_COLUMN);
+                $sav->execute([$row['reac_id']]);
+                $competences[$i]['savoirs'] = $sav->fetchAll(PDO::FETCH_COLUMN);
+            }
+        }
+        $fiche['competences'] = $competences;
+        return $fiche;
+    }
+
+    public function certificateurs(int $limit = 400): array
+    {
+        $sql = 'SELECT ct.siret, ct.nom, COUNT(DISTINCT cc.numero_fiche) AS nb '
+            . 'FROM rncp_certificateur ct JOIN rncp_certification_certificateur cc ON cc.siret = ct.siret '
+            . 'WHERE ct.nom IS NOT NULL AND ct.nom <> "" '
+            . 'GROUP BY ct.siret, ct.nom ORDER BY nb DESC, ct.nom LIMIT ' . (int) $limit;
+        return $this->pdo->query($sql)->fetchAll();
+    }
+
+    public function niveaux(): array
+    {
+        $stmt = $this->pdo->query('SELECT DISTINCT niveau_code FROM rncp_certification WHERE niveau_code IS NOT NULL AND niveau_code <> "" ORDER BY niveau_code');
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    private function normalize(string $value): string
+    {
+        $value = iconv('UTF-8', 'ASCII//TRANSLIT', $value) ?: $value;
+        return mb_strtolower($value, 'UTF-8');
+    }
+}

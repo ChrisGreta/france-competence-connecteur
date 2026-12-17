@@ -1,0 +1,5 @@
+config.php
+*.log
+tmp/cron.lock
+tmp/updates/
+config.local.php
