@@ -17,15 +17,28 @@ final class ReacSource
     public function resolveExportUrl(string $numeroFiche): array
     {
         $slug = (string) preg_replace('/[^0-9]/', '', $numeroFiche);
-        $html = $this->http->get(self::FICHE . $slug . '/');
-        if (preg_match('#wp-json/api/v1/activity/export/(\d+)/(\d+)#', $html, $m)) {
-            return [
-                'fiche_id' => (int) $m[1],
-                'activite_id' => (int) $m[2],
-                'url' => 'https://www.francecompetences.fr/wp-json/api/v1/activity/export/' . $m[1] . '/' . $m[2],
-            ];
+        $pages = [
+            self::FICHE . $slug . '/',
+            'https://www.francecompetences.fr/recherche/RNCP/' . $slug,
+        ];
+        $derniere = '';
+        foreach ($pages as $page) {
+            try {
+                $html = $this->http->get($page);
+            } catch (Throwable $e) {
+                $derniere = $page . ' : ' . $e->getMessage();
+                continue;
+            }
+            if (preg_match('#wp-json/api/v1/activity/export/(\d+)/(\d+)#', $html, $m)) {
+                return [
+                    'fiche_id' => (int) $m[1],
+                    'activite_id' => (int) $m[2],
+                    'url' => 'https://www.francecompetences.fr/wp-json/api/v1/activity/export/' . $m[1] . '/' . $m[2],
+                ];
+            }
+            $derniere = $page . ' : aucun lien d export dans la page';
         }
-        throw new RuntimeException('Lien d export introuvable pour ' . $numeroFiche . ' : importer le PDF à la main.');
+        throw new RuntimeException('Lien d export introuvable (' . $derniere . '). Deposer le PDF a la main.');
     }
 
     public function download(string $numeroFiche, string $directory): array
