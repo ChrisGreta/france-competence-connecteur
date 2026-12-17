@@ -43,6 +43,7 @@ $options = options($argvCopy);
 $positionals = array_values(array_filter($argvCopy, static fn (string $a): bool => !str_starts_with($a, '--')));
 
 try {
+    Migrations::auto($config);
     switch ($command) {
         case 'install':
             $installer = new Installer($config);
