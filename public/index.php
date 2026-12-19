@@ -142,6 +142,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     } else {
         $action = (string) $_POST['action'];
         $target = (string) ($_POST['numero'] ?? '');
+        if (($action === 'checklist_add' || $action === 'checklist_del') && $target !== '') {
+            try {
+                $pdoLigne = Db::pdo($config['db']);
+                if ($action === 'checklist_add') {
+                    Checklist::ajouter(
+                        $pdoLigne,
+                        (int) ($_POST['competence'] ?? 0),
+                        $target,
+                        (string) ($_POST['type'] ?? 'critere'),
+                        (string) ($_POST['libelle'] ?? '')
+                    );
+                } else {
+                    Checklist::supprimer($pdoLigne, (int) ($_POST['ligne'] ?? 0));
+                }
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Check-list mise à jour.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Check-list : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target) . '#programme');
+            exit;
+        }
         if ($action === 'generer_programme' && $target !== '') {
             try {
                 $genere = Programme::generer(Db::pdo($config['db']), $target);
@@ -1132,7 +1153,39 @@ if ($page === 'dashboard') {
                     }
                     echo '</details>';
                 } else {
-                    echo ' <span class="muted">compétence du programme</span>';
+                    $listes = Checklist::lister(Db::pdo($config['db']), (int) $competence['id'], (string) $numero);
+                    $totalListes = Checklist::total($listes);
+                    echo ' <details class="detail-cp"><summary class="muted">Check-list (' . $totalListes . ')</summary>';
+                    foreach (Checklist::TYPES as $cleType => $libelleType) {
+                        $items = $listes[$cleType] ?? [];
+                        if ($items === []) {
+                            continue;
+                        }
+                        echo '<details style="margin:.3rem 0"><summary class="muted">' . View::e($libelleType)
+                            . ' (' . count($items) . ')</summary><ul class="items">';
+                        foreach ($items as $item) {
+                            echo '<li class="src1"><span class="tag src1">Programme</span>' . View::e($item['libelle'])
+                                . ' <form method="post" style="display:inline">' . View::csrfField($csrf)
+                                . '<input type="hidden" name="action" value="checklist_del">'
+                                . '<input type="hidden" name="numero" value="' . View::e((string) $numero) . '">'
+                                . '<input type="hidden" name="ligne" value="' . (int) $item['id'] . '">'
+                                . '<button class="small ghost">Retirer</button></form></li>';
+                        }
+                        echo '</ul></details>';
+                    }
+                    echo '<form method="post" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.4rem 0 0">'
+                        . View::csrfField($csrf)
+                        . '<input type="hidden" name="action" value="checklist_add">'
+                        . '<input type="hidden" name="numero" value="' . View::e((string) $numero) . '">'
+                        . '<input type="hidden" name="competence" value="' . (int) $competence['id'] . '">'
+                        . '<select name="type" style="max-width:11rem">';
+                    foreach (Checklist::TYPES as $cleType => $libelleType) {
+                        echo '<option value="' . View::e($cleType) . '">' . View::e($libelleType) . '</option>';
+                    }
+                    echo '</select>'
+                        . '<input name="libelle" placeholder="Nouvel élément" maxlength="500" required style="flex:1;min-width:12rem">'
+                        . '<button class="small">Ajouter</button></form>';
+                    echo '</details>';
                 }
                 echo '</td></tr>';
             }
