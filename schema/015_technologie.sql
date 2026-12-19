@@ -17,7 +17,7 @@ SELECT f.fiche, t.code, t.libelle, t.ordre
         UNION ALL
         SELECT 'T3' AS code, 'Création, conception, réalisation, innovations : des objets à concevoir et à réaliser' AS libelle, 30 AS ordre
   ) t
- WHERE NOT EXISTS (SELECT 1 FROM rncp_bloc b WHERE b.numero_fiche = f.fiche AND b.code = t.code);
+ WHERE NOT EXISTS (SELECT 1 FROM rncp_bloc b WHERE b.numero_fiche = f.fiche AND CONVERT(b.code USING utf8mb4) = t.code);
 
 INSERT INTO rncp_competence (numero_fiche, bloc_id, ordre, libelle)
 SELECT b.numero_fiche, b.id, k.ordre, k.libelle
@@ -40,11 +40,11 @@ SELECT b.numero_fiche, b.id, k.ordre, k.libelle
         SELECT 'T3' AS code, 2 AS ordre, 'Valider les solutions techniques par des simulations ou par des protocoles de tests' AS libelle
         UNION ALL
         SELECT 'T3' AS code, 3 AS ordre, 'Concevoir, écrire, tester et mettre au point un programme' AS libelle
-  ) k ON k.code = b.code
+  ) k ON CONVERT(b.code USING utf8mb4) = k.code
  WHERE b.numero_fiche IN ('EN-TECH-5E', 'EN-TECH-4E', 'EN-TECH-3E')
    AND NOT EXISTS (
        SELECT 1 FROM rncp_competence c
-        WHERE c.numero_fiche = b.numero_fiche AND c.bloc_id = b.id AND c.libelle = k.libelle
+        WHERE c.numero_fiche = b.numero_fiche AND c.bloc_id = b.id AND CONVERT(c.libelle USING utf8mb4) = k.libelle
    );
 
 UPDATE doc_document SET statut = 'parse' WHERE code = 'EN-TECH-C4';
