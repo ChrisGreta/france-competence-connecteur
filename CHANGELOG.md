@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.85 — 19/12/2026
+- Fiche d une certification collège : la section « Identité et certificateur » devient « Référence du
+  programme ». Elle donne l intitulé, le code, le niveau, le programme rattaché, la référence du bulletin
+  officiel, la date de publication, l organisme et l état du contenu, avec le lien vers le texte officiel.
+- Certificateur, classements ROME/NSF/Formacode, voies, correspondances et IDCC ne s affichent plus sur ces
+  fiches. Les fiches RNCP sont inchangées.
+
 ## 7.84 — 19/12/2026
 - Onglet Documents : le bouton « Charger le programme » prenait le fond bleu foncé du style par défaut des
   boutons d envoi ; il passe en blanc avec bord discret, comme les autres actions.
