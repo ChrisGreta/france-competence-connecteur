@@ -33,6 +33,11 @@ final class Repository
                 $where[] = "c.numero_fiche NOT LIKE 'EN-%'";
             }
         }
+        if (($filters['matiere'] ?? '') !== '' && $this->aTablesDoc()) {
+            $where[] = 'EXISTS (SELECT 1 FROM doc_certification dc JOIN doc_matiere dm ON dm.document_id = dc.document_id '
+                . 'WHERE dc.numero_fiche = c.numero_fiche AND dm.matiere = ?)';
+            $params[] = (string) $filters['matiere'];
+        }
         if (($filters['etat'] ?? '') !== '') {
             $where[] = 'actif = ?';
             $params[] = (string) $filters['etat'];
@@ -95,6 +100,11 @@ final class Repository
             } else {
                 $where[] = "c.numero_fiche NOT LIKE 'EN-%'";
             }
+        }
+        if (($filters['matiere'] ?? '') !== '' && $this->aTablesDoc()) {
+            $where[] = 'EXISTS (SELECT 1 FROM doc_certification dc JOIN doc_matiere dm ON dm.document_id = dc.document_id '
+                . 'WHERE dc.numero_fiche = c.numero_fiche AND dm.matiere = ?)';
+            $params[] = (string) $filters['matiere'];
         }
         if (($filters['etat'] ?? '') !== '') {
             $where[] = 'actif = ?';
@@ -466,6 +476,41 @@ final class Repository
         $niveaux = $stmt->fetchAll(PDO::FETCH_COLUMN);
         $stmt->closeCursor();
         return $niveaux;
+    }
+
+    /** Les tables doc_ arrivent avec les scripts 011 et 012. */
+    private ?bool $tablesDoc = null;
+
+    private function aTablesDoc(): bool
+    {
+        if ($this->tablesDoc === null) {
+            try {
+                $stmt = $this->pdo->query("SHOW TABLES LIKE 'doc_matiere'");
+                $this->tablesDoc = $stmt->fetch() !== false;
+                $stmt->closeCursor();
+            } catch (Throwable $e) {
+                $this->tablesDoc = false;
+            }
+        }
+        return $this->tablesDoc;
+    }
+
+    /** @return string[] matieres du programme scolaire, pour le filtre de liste */
+    public function matieres(): array
+    {
+        if (!$this->aTablesDoc()) {
+            return [];
+        }
+        try {
+            $stmt = $this->pdo->query("SELECT DISTINCT dm.matiere FROM doc_matiere dm "
+                . "JOIN doc_document d ON d.id = dm.document_id "
+                . "WHERE d.source = 'education_nationale' ORDER BY dm.matiere");
+            $liste = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $stmt->closeCursor();
+            return $liste;
+        } catch (Throwable $e) {
+            return [];
+        }
     }
 
     /** La colonne source arrive avec le script 010 : on la detecte une fois par requete. */
