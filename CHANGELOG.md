@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.88 — 19/12/2026
+- Page Mise à jour : un bouton « Ouvrir install.php » en haut, qui mène directement à l installateur des
+  scripts de schéma.
+- Le journal du CHANGELOG ne débordait plus de la page : retour à la ligne forcé et largeur bornée, au lieu
+  d un bloc coupé à droite. Les libellés des boutons « Enregistrer et vérifier » et « Envoyer l archive »
+  ne se coupent plus en deux.
+
 ## 7.87 — 19/12/2026
 - Découpage du programme de technologie : le script 015 écrit les trois thèmes du BO n° 9 du 29 février 2024
   et les neuf compétences de fin de cycle dans rncp_bloc et rncp_competence, pour EN-TECH-5E, EN-TECH-4E et
