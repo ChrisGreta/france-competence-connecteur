@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.71 — 19/12/2026
+- Reparation de l installateur : une requete de controle en fin de script (SELECT) etait executee
+  avec exec(), laissait un curseur ouvert et faisait echouer l instruction suivante avec l erreur
+  2014 « Cannot execute queries while other unbuffered queries are active ». Les scripts 010 a 012
+  ne pouvaient donc pas creer les tables doc_ et l onglet Documents restait vide.
+- Les instructions qui renvoient des lignes sont desormais lues et leur curseur ferme, dans
+  l installateur comme dans le moteur de migration ; les verrous GET_LOCK et RELEASE_LOCK sont
+  fermes de la meme facon.
+
 ## 7.70 — 19/12/2026
 - Onglet Documents : les PDF officiels du buffer sont listes par source (RNCP, programme du cycle 4)
   puis par matiere. Table de correspondance doc_matiere, etat « annonce » pour un document reference
