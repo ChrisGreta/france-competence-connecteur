@@ -252,6 +252,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header('Location: index.php?p=' . (($_POST['retour'] ?? '') === 'etiquettes' ? 'etiquettes' : 'maj'));
             exit;
         }
+        if ($action === 'pull') {
+            $_SESSION['pull_sortie'] = Suivi::pull();
+            header('Location: index.php?p=deploiement');
+            exit;
+        }
         if ($action === 'entretien') {
             $rapportEntretien = Entretien::auto($config);
             $_SESSION['flash'] = ['type' => 'ok', 'text' => implode(' ', $rapportEntretien)];
@@ -1608,7 +1613,7 @@ if ($page === 'dashboard') {
     echo '<p class="muted">Le message part immédiatement. S il est accepté mais n arrive pas, vérifier les indésirables, '
         . 'puis les filtres anti-spam de l hébergement et la cohérence du domaine de l expéditeur.</p>';
 } elseif ($page === 'deploiement') {
-    Suivi::page();
+    Suivi::page($csrf);
 } elseif ($page === 'diag') {
     Diag::page($config);
 } elseif ($page === 'journal') {
