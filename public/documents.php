@@ -23,16 +23,58 @@ try {
     $docErreur = $docException->getMessage();
 }
 
+$docAvis = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') === 'doc_texte') {
+    $docCode = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($_POST['code'] ?? ''));
+    try {
+        if (!isset($auth) || !$auth->checkCsrf(isset($_POST['csrf']) ? (string) $_POST['csrf'] : null)) {
+            throw new RuntimeException('Jeton de formulaire invalide.');
+        }
+        if ($docCode === '') {
+            throw new RuntimeException('Document inconnu.');
+        }
+        $docFichier = $_FILES['texte'] ?? null;
+        if (!is_array($docFichier) || (int) ($docFichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Aucun fichier reçu.');
+        }
+        if (!str_ends_with(strtolower((string) $docFichier['name']), '.txt')) {
+            throw new RuntimeException('Le serveur ne sait pas extraire un PDF : déposez le texte (.txt) produit par pdftotext -layout.');
+        }
+        $docTexte = (string) file_get_contents((string) $docFichier['tmp_name']);
+        if (trim($docTexte) === '') {
+            throw new RuntimeException('Le fichier est vide.');
+        }
+        $docDossier = dirname(__DIR__) . '/tmp/docs';
+        if (!is_dir($docDossier) && !mkdir($docDossier, 0775, true) && !is_dir($docDossier)) {
+            throw new RuntimeException('Dossier tmp/docs impossible à créer.');
+        }
+        file_put_contents($docDossier . '/' . $docCode . '.txt', $docTexte);
+        $docMaj = $docPdo->prepare('UPDATE doc_document SET fichier = ?, file_sha256 = ?, statut = ? WHERE code = ?');
+        $docMaj->execute(['docs/' . $docCode . '.txt', hash('sha256', $docTexte), 'brut', $docCode]);
+        $docAvis = 'Texte enregistré pour ' . $docCode . ' : contenu stocké, pas encore découpé en compétences.';
+        $docLignes = [];
+        $stmtDocs = $docPdo->query(
+            'SELECT source, groupe, ordre_groupe, code, titre, reference, date_publication, '
+            . 'url_officielle, fichier, file_sha256, statut, niveau_application, document_id, numero_fiche '
+            . 'FROM doc_v_catalogue'
+        );
+        $docLignes = $stmtDocs->fetchAll(PDO::FETCH_ASSOC);
+        $stmtDocs->closeCursor();
+    } catch (Throwable $e) {
+        $docAvis = 'Chargement refusé : ' . $e->getMessage();
+    }
+}
+
 $docLibelles = [
     'education_nationale' => 'Programme du cycle 4',
     'rncp' => 'RNCP',
 ];
 $docStatuts = [
-    'annonce' => ['à récupérer', 'warn'],
-    'brut' => ['PDF déposé', 'ok'],
-    'parse' => ['parsé', 'ok'],
-    'partiel' => ['parsé partiellement', 'warn'],
-    'erreur' => ['erreur', 'ko'],
+    'annonce' => ['contenu non chargé', 'warn'],
+    'brut' => ['texte extrait, non découpé', 'warn'],
+    'parse' => ['contenu parsé', 'ok'],
+    'partiel' => ['parsé en partie', 'warn'],
+    'erreur' => ['parsing en échec', 'ko'],
 ];
 
 echo '<style>'
@@ -55,6 +97,9 @@ echo '<h1>Documents</h1>';
 echo '<p class="muted">Les PDF officiels disponibles dans le buffer, rangés par source puis par matière. '
     . 'Un même texte peut couvrir plusieurs matières : il apparaît alors sous chacune d elles, sans être dupliqué.</p>';
 
+if ($docAvis !== '') {
+    echo '<p class="' . (str_starts_with($docAvis, 'Texte enregistré') ? 'ok' : 'err') . '">' . View::e($docAvis) . '</p>';
+}
 if ($docErreur !== '') {
     echo '<div class="err">La bibliothèque documentaire n est pas encore installée : '
         . 'lancer <a href="?p=maj">Mise à jour</a> pour appliquer les scripts 010 à 012 '
@@ -132,7 +177,18 @@ foreach ($docLibelles as $docCle => $docTexte) {
             } else {
                 echo '<span class="muted">aucun fichier</span>';
             }
-            echo '</div></article>';
+            echo '</div>';
+            echo '<form method="post" enctype="multipart/form-data" action="?p=documents" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin:.45rem 0 0">'
+                . View::csrfField($csrf)
+                . '<input type="hidden" name="action" value="doc_texte">'
+                . '<input type="hidden" name="code" value="' . View::e((string) $docDoc['code']) . '">'
+                . '<input type="file" name="texte" accept=".txt" required style="font-size:12px">'
+                . '<button type="submit" class="small">Charger le texte</button></form>';
+            $docCharge = in_array((string) $docDoc['statut'], ['parse', 'partiel'], true);
+            echo '<p class="doc-meta" style="margin:.35rem 0 0">' . ($docCharge
+                ? 'Contenu chargé et découpé : ce texte alimente les compétences des certifications rattachées.'
+                : 'Texte non chargé : le PDF est référencé, mais son contenu n a pas encore été extrait ni découpé.') . '</p>';
+            echo '</article>';
         }
         echo '</section>';
     }
