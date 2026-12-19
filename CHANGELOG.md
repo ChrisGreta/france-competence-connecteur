@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.73 — 19/12/2026
+- Onglet Documents lisible sur telephone : le tableau a dix colonnes est remplace par des blocs
+  empiles, un par PDF, titre et references sur toute la largeur, etat et lien de telechargement
+  alignes en bas. Le compteur de documents passe sous le titre de la source.
+- Liste des certifications : sur petit ecran la barre de filtres se range en deux colonnes, la
+  recherche occupe toute la largeur, et les tableaux defilent horizontalement au lieu d ecraser
+  les colonnes (les tableaux de la fiche REAC gardent leur mise en page).
+
 ## 7.72 — 19/12/2026
 - Filtre de source sur la liste des certifications : RNCP ou programme du college, avec repli sur le
   prefixe EN- tant que le script 010 n est pas applique. Une etiquette « college » signale les fiches
