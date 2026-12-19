@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.91 — 19/12/2026
+- Depuis install.php, les liens du menu (Administration, Imports, Mise à jour, Déconnexion…) renvoyaient vers
+  install.php lui-même, puisque leur adresse est relative. Ils pointent désormais vers le backoffice : on ne
+  reste plus bloqué sur la page d installation.
+
 ## 7.90 — 19/12/2026
 - Correctif de l erreur 1062 sur uq_doc_sha : l empreinte du PDF n est plus unique sur doc_document, deux
   fiches peuvent donc pointer vers le même fichier. Le script 016 retire la contrainte, remet un simple index
