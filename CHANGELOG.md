@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.79 — 19/12/2026
+- Page Déploiement, bloc « Suivi des tâches » : bouton « Forcer la mise à jour (git pull) ». Il exécute
+  git pull --ff-only origin main dans la racine du dépôt sans attendre le cron, puis affiche la sortie de
+  git, le commit obtenu et la version en place. Protégé par le jeton de formulaire, comme les autres actions.
+- Si shell_exec est désactivé, si .git est absent ou si le pull est refusé, le motif s affiche au lieu
+  d échouer en silence.
+- src/Suivi.php : nouvelle méthode pull(), appelée par l action pull de public/index.php.
+
 ## 7.78 — 19/12/2026
 - Liste des certifications : les filtres propres à une source n apparaissent qu une fois la source choisie.
   Sur « toutes sources », seuls la recherche, la source, le niveau et le paginateur restent affiches, avec
