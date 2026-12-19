@@ -469,6 +469,7 @@ if ($page === 'dashboard') {
         'q' => trim((string) ($_GET['q'] ?? '')),
         'source' => trim((string) ($_GET['source'] ?? '')),
         'niveau' => trim((string) ($_GET['niveau'] ?? '')),
+        'matiere' => trim((string) ($_GET['matiere'] ?? '')),
         'etat' => $vues[$vue]['etat'],
         'certificateur' => trim((string) ($_GET['certificateur'] ?? '')),
         'reac' => trim((string) ($_GET['reac'] ?? '')),
@@ -500,7 +501,9 @@ if ($page === 'dashboard') {
         $libelleNiveau = preg_match('/^(\d)E$/', (string) $niveau) === 1 ? substr((string) $niveau, 0, 1) . 'e' : (string) $niveau;
         echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($libelleNiveau) . '</option>';
     }
-    echo '</select><select name="vue" onchange="this.form.submit()">';
+    echo '</select>';
+    if ($filters['source'] !== 'education_nationale') {
+    echo '<select name="vue" onchange="this.form.submit()">';
     $libellesVue = [
         'actives' => 'Actives',
         'actives_tout' => 'Actives, échues comprises',
@@ -520,6 +523,20 @@ if ($page === 'dashboard') {
     echo '</select><select name="reac" onchange="this.form.submit()"><option value="">REAC : tous</option>';
     foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
         echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
+    }
+    }
+    if ($filters['source'] !== 'rncp') {
+        $matieresDispo = $repository->matieres();
+        if ($filters['matiere'] !== '' && !in_array($filters['matiere'], $matieresDispo, true)) {
+            $filters['matiere'] = '';
+        }
+        if ($matieresDispo !== []) {
+            echo '<select name="matiere" onchange="this.form.submit()"><option value="">Toutes matières</option>';
+            foreach ($matieresDispo as $matiereDispo) {
+                echo '<option value="' . View::e($matiereDispo) . '"' . ($filters['matiere'] === $matiereDispo ? ' selected' : '') . '>' . View::e($matiereDispo) . '</option>';
+            }
+            echo '</select>';
+        }
     }
     echo '<button type="submit">Filtrer</button>';
     echo '<select name="par" onchange="this.form.submit()">';
@@ -558,7 +575,7 @@ if ($page === 'dashboard') {
     echo '</tbody></table>';
     $derniere = max(1, (int) ceil($total / $perPage));
     if ($derniere > 1) {
-        $base = ['p' => 'certifications', 'q' => $filters['q'], 'source' => $filters['source'], 'niveau' => $filters['niveau'], 'vue' => $vue, 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'par' => $perPage];
+        $base = ['p' => 'certifications', 'q' => $filters['q'], 'source' => $filters['source'], 'niveau' => $filters['niveau'], 'vue' => $vue, 'matiere' => $filters['matiere'], 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'par' => $perPage];
         $lienPage = static function (int $n) use ($base): string {
             return '?' . http_build_query($base + ['page' => $n]);
         };
