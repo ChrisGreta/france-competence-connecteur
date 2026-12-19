@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.87 — 19/12/2026
+- Découpage du programme de technologie : le script 015 écrit les trois thèmes du BO n° 9 du 29 février 2024
+  et les neuf compétences de fin de cycle dans rncp_bloc et rncp_competence, pour EN-TECH-5E, EN-TECH-4E et
+  EN-TECH-3E. Le document EN-TECH-C4 passe en statut « parsé ».
+- Rien n est dupliqué : chaque insertion vérifie l existence du code ou du libellé avant d écrire.
+
 ## 7.86 — 19/12/2026
 - Fiche d une certification collège : la pastille « Liens » disparaît, faute de REAC à rapprocher. Le
   parcours se lit Favori, Programme, Volume, Simulation.
