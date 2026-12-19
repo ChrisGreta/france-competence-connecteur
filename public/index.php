@@ -1088,7 +1088,7 @@ if ($page === 'dashboard') {
             $rangBloc++;
             $codeBloc = (string) $bloc['code'];
             $competencesBloc = $competencesParBloc[(int) $bloc['id']] ?? [];
-            $lignesBloc = max(1, count($competencesBloc));
+            $lignesBloc = 1;
             $premiere = true;
             if ($competencesBloc === []) {
                 echo '<tr><td class="c-at" rowspan="1"><strong>' . $rangBloc . '</strong></td>'
@@ -1099,6 +1099,7 @@ if ($page === 'dashboard') {
             }
             foreach ($competencesBloc as $competence) {
                 $rangCompetence++;
+                $premiere = true;
                 $lien = $competence['lien'];
                 $valide = $lien !== null && (int) $lien['valide'] === 1;
                 $classeSrc = $valide ? '' : ' propose';
@@ -1106,8 +1107,8 @@ if ($page === 'dashboard') {
                 if ($premiere) {
                     $premiere = false;
                     echo '<td class="c-at" rowspan="' . $lignesBloc . '">'
-                        . '<input type="checkbox" class="at-bascule" id="at-' . $rangBloc . '" aria-hidden="true">'
-                        . '<label class="at-volet" for="at-' . $rangBloc . '" title="Afficher l activité type">' . $rangBloc . '</label></td>';
+                        . '<input type="checkbox" class="at-bascule" id="at-' . $rangBloc . '-' . $rangCompetence . '" aria-hidden="true">'
+                        . '<label class="at-volet" for="at-' . $rangBloc . '-' . $rangCompetence . '" title="Afficher l activité type">' . $rangBloc . '</label></td>';
                     echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '">'
                         . '<label class="at-fermer" for="at-' . $rangBloc . '" title="Refermer">Fermer ×</label>'
                         . '<strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
