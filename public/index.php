@@ -675,6 +675,23 @@ if ($page === 'dashboard') {
             return '#9aa7b4';
         };
         $actionFiche = 'index.php?p=fiche&amp;n=' . urlencode($numero);
+        $estProgramme = (string) ($fiche['source'] ?? 'rncp') === 'education_nationale';
+        $programmeFiche = null;
+        if ($estProgramme) {
+            try {
+                $pdoProg = Db::pdo($config['db']);
+                $stmtProg = $pdoProg->prepare(
+                    'SELECT d.code, d.titre, d.reference, d.date_publication, d.url_officielle, d.fichier, d.statut '
+                    . 'FROM doc_document d JOIN doc_certification dc ON dc.document_id = d.id '
+                    . 'WHERE dc.numero_fiche = ? ORDER BY d.id LIMIT 1'
+                );
+                $stmtProg->execute([$numero]);
+                $programmeFiche = $stmtProg->fetch(PDO::FETCH_ASSOC) ?: null;
+                $stmtProg->closeCursor();
+            } catch (Throwable $e) {
+                $programmeFiche = null;
+            }
+        }
 
         echo '<div class="card">';
         echo '<div class="processus">';
@@ -688,8 +705,13 @@ if ($page === 'dashboard') {
             . ($prepFiche['favori'] ? '&#9733;' : '&#9734;') . '</span> Favori</button></form>';
 
         $c1 = $couleurEtape('1');
-        echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c1 . '" data-dialog="reac-import">'
-            . '<span class="proc-ico">&#128196;</span> REAC</button>';
+        if ($estProgramme) {
+            echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c1 . '" data-dialog="programme-fiche">'
+                . '<span class="proc-ico">&#128214;</span> Programme</button>';
+        } else {
+            echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c1 . '" data-dialog="reac-import">'
+                . '<span class="proc-ico">&#128196;</span> REAC</button>';
+        }
 
         $c2 = $couleurEtape('2');
         if ($liensFiche === []) {
@@ -716,10 +738,38 @@ if ($page === 'dashboard') {
             . ($prepFiche['pret'] ? '' : ' disabled') . '><span class="proc-ico">&#9654;</span> Simulation</button></form>';
 
         echo '</div>';
-        echo '<p class="muted">' . ($prepFiche['pret']
-            ? 'Les trois premieres etapes sont reunies : la simulation peut etre lancee.'
-            : View::e('Il reste : ' . implode(' ; ', $prepFiche['motifs']))) . '</p>';
+        if ($estProgramme) {
+            echo '<p class="muted">Programme officiel du cycle 4 : les compétences seront découpées depuis son texte, sans REAC.</p>';
+        } else {
+            echo '<p class="muted">' . ($prepFiche['pret']
+                ? 'Les trois premieres etapes sont reunies : la simulation peut etre lancee.'
+                : View::e('Il reste : ' . implode(' ; ', $prepFiche['motifs']))) . '</p>';
+        }
 
+        if ($estProgramme) {
+            $programmeEtats = [
+                'annonce' => 'contenu non chargé',
+                'brut' => 'texte extrait, non découpé',
+                'parse' => 'contenu parsé',
+                'partiel' => 'parsé en partie',
+                'erreur' => 'parsing en échec',
+            ];
+            echo '<dialog id="programme-fiche" style="max-width:620px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Programme du cycle 4</strong><button class="ghost small">Fermer</button></form>';
+            echo '<p class="muted">Les programmes du collège ne donnent pas lieu à un REAC : la référence est le programme officiel du cycle 4, commun aux trois niveaux.</p>';
+            if ($programmeFiche === null) {
+                echo '<p class="muted">Aucun programme rattaché à cette fiche : appliquer le script 014 par <a href="?p=maj">Mise à jour</a>, puis recharger.</p>';
+            } else {
+                echo '<p><strong>' . View::e((string) $programmeFiche['titre']) . '</strong><br>'
+                    . '<span class="muted">' . View::e((string) $programmeFiche['reference']) . '</span></p>';
+                echo '<p class="muted">Statut : ' . View::e($programmeEtats[(string) $programmeFiche['statut']] ?? (string) $programmeFiche['statut'])
+                    . ($programmeFiche['fichier'] !== null && (string) $programmeFiche['fichier'] !== '' ? ' · fichier ' . View::e((string) $programmeFiche['fichier']) : '') . '</p>';
+                if ((string) ($programmeFiche['url_officielle'] ?? '') !== '') {
+                    echo '<p><a class="ghost" href="' . View::e((string) $programmeFiche['url_officielle']) . '" target="_blank" rel="noopener" style="display:inline-block;padding:.3rem .7rem;border:1px solid #ccc;border-radius:4px;text-decoration:none">Ouvrir le PDF du programme</a></p>';
+                }
+                echo '<p class="muted">Le chargement du texte et l état de découpage se pilotent depuis <a href="?p=documents">Documents</a>.</p>';
+            }
+            echo '</dialog>';
+        } else {
         echo '<dialog id="reac-import" style="max-width:620px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Referentiel REAC</strong><button class="ghost small">Fermer</button></form>';
         echo '<p class="muted">' . ($document === null ? 'Aucun referentiel charge pour cette fiche : les competences ne peuvent pas etre detaillees.' : 'Un referentiel est deja en place : le depot d un nouveau fichier le remplacera.') . '</p>';
         $intituleFiche = trim((string) ($fiche['intitule'] ?? ''));
@@ -738,7 +788,7 @@ if ($page === 'dashboard') {
                 . count($fiche['competences']) . ' competences.</p>';
         }
         echo '<p class="muted" style="margin-top:.6rem">Le PDF est lu dans votre navigateur (pdf.js), le texte extrait est envoye au serveur. Si le PDF est une image scannee, deposer la version .txt. 25 Mo maximum.</p>';
-        echo '</dialog>';
+        echo '</dialog>';        }
 
         echo '<dialog id="liens-fiche" style="max-width:900px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Liens REAC de ' . View::e($numero) . '</strong><button class="ghost small">Fermer</button></form>';
         if ($liensFiche === []) {
