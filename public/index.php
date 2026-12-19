@@ -1588,6 +1588,11 @@ if ($page === 'dashboard') {
 } elseif ($page === 'maj') {
     $updaterMaj = new Updater($config, dirname(__DIR__));
     echo '<h1>Mise à jour</h1>';
+    echo '<style>.journal{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:12px}'
+        . ' .maj-lien{display:inline-block;margin:.3rem 0 .6rem;padding:.45rem .9rem;border:1px solid #14304a;border-radius:6px;'
+        . 'text-decoration:none;color:#14304a;font-weight:600;white-space:nowrap}</style>';
+    echo '<p><a class="maj-lien" href="install.php">Ouvrir install.php</a>'
+        . ' <span class="muted">Applique les scripts de schéma en attente (010 à 015) et affiche ce qui manque.</span></p>';
     echo '<h2>Version en cours : ' . View::e($updaterMaj->versionInstallee()) . '</h2>';
     $dateVersion = $updaterMaj->dateVersion();
     echo '<p class="muted">version.txt' . ($dateVersion !== null ? ' écrit le ' . View::e(date('Y-m-d H:i', $dateVersion)) : ' sans date') . '. L archive est téléchargée, son empreinte SHA-256 vérifiée, puis présentée avant toute écriture.</p>';
@@ -1677,7 +1682,7 @@ if ($page === 'dashboard') {
         echo '<form method="post" enctype="multipart/form-data" class="filters">' . View::csrfField($csrf);
         echo '<input type="hidden" name="action" value="maj_televerser">';
         echo '<input type="file" name="archive" accept=".zip,application/zip" style="flex:1;min-width:320px" required>';
-        echo '<button type="submit">Envoyer l archive</button></form>';
+        echo '<button type="submit" style="white-space:nowrap">Envoyer l archive</button></form>';
         echo '<p class="muted">Le fichier est enregistré dans tmp/updates/, empreinte calculée, puis présenté avant toute écriture. Aucune URL ni empreinte à saisir.</p>';
         echo '<p class="muted">Voie par URL : l empreinte est obligatoire, elle garantit que l archive reçue est bien celle annoncée. '
             . 'Aucune écriture n a lieu avant la validation de l aperçu.</p>';
