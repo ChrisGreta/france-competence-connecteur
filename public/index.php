@@ -485,17 +485,17 @@ if ($page === 'dashboard') {
     echo '<h1>Certifications</h1><form class="filters" method="get">';
     echo '<input type="hidden" name="p" value="certifications">';
     echo '<input name="q" placeholder="Intitulé ou code" value="' . View::e($filters['q']) . '">';
-    echo '<select name="source"><option value="">Toutes sources</option>';
+    echo '<select name="source" onchange="this.form.submit()"><option value="">Toutes sources</option>';
     foreach (['rncp' => 'RNCP', 'education_nationale' => 'Programme collège'] as $valeurSource => $libelleSource) {
         $selected = $filters['source'] === $valeurSource ? ' selected' : '';
         echo '<option value="' . $valeurSource . '"' . $selected . '>' . $libelleSource . '</option>';
     }
-    echo '</select><select name="niveau"><option value="">Tous niveaux</option>';
+    echo '</select><select name="niveau" onchange="this.form.submit()"><option value="">Tous niveaux</option>';
     foreach ($repository->niveaux() as $niveau) {
         $selected = $filters['niveau'] === (string) $niveau ? ' selected' : '';
         echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($niveau) . '</option>';
     }
-    echo '</select><select name="vue">';
+    echo '</select><select name="vue" onchange="this.form.submit()">';
     $libellesVue = [
         'actives' => 'Actives',
         'actives_tout' => 'Actives, échues comprises',
@@ -506,13 +506,13 @@ if ($page === 'dashboard') {
     foreach ($libellesVue as $valeurVue => $libelleVue) {
         echo '<option value="' . $valeurVue . '"' . ($vue === $valeurVue ? ' selected' : '') . '>' . $libelleVue . '</option>';
     }
-    echo '</select><select name="certificateur"><option value="">Tous certificateurs</option>';
+    echo '</select><select name="certificateur" onchange="this.form.submit()"><option value="">Tous certificateurs</option>';
     foreach ($repository->certificateurs() as $certificateur) {
         $selected = $filters['certificateur'] === (string) $certificateur['siret'] ? ' selected' : '';
         echo '<option value="' . View::e($certificateur['siret']) . '"' . $selected . '>'
             . View::e(mb_substr((string) $certificateur['nom'], 0, 40)) . ' (' . (int) $certificateur['nb'] . ')</option>';
     }
-    echo '</select><select name="reac"><option value="">REAC : tous</option>';
+    echo '</select><select name="reac" onchange="this.form.submit()"><option value="">REAC : tous</option>';
     foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
         echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
     }
