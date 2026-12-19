@@ -1082,9 +1082,54 @@ if ($page === 'dashboard') {
                 . '<th class="c-cp">N°<br>Fiche<br>CP</th><th class="c-cp-lib">Compétences professionnelles</th>'
                 . '</tr></thead><tbody>';
         }
+if ($estProgramme) {
+    $rangTheme = 0;
+    $pdoProg = Db::pdo($config['db']);
+    foreach ($fiche['blocs'] as $blocProg) {
+        $rangTheme++;
+        $compsTheme = [];
+        foreach ($fiche['competences'] as $compProg) {
+            if ((int) $compProg['bloc_id'] === (int) $blocProg['id']) {
+                $compsTheme[] = (string) $compProg['libelle'];
+            }
+        }
+        $reqSous = $pdoProg->prepare('SELECT groupe, libelle FROM ref_connaissance WHERE bloc_id = ? ORDER BY ordre, id');
+        $reqSous->execute([(int) $blocProg['id']]);
+        $sousThemes = [];
+        foreach ($reqSous->fetchAll(PDO::FETCH_ASSOC) as $ligneSous) {
+            $sousThemes[(string) $ligneSous['groupe']][] = (string) $ligneSous['libelle'];
+        }
+        $lignesTheme = max(1, count($sousThemes));
+        echo '<tr><td class="c-at" rowspan="' . $lignesTheme . '"><strong>' . $rangTheme . '</strong></td>';
+        echo '<td class="c-at-lib" rowspan="' . $lignesTheme . '"><strong>' . View::e((string) $blocProg['code']) . '</strong> ' . View::e((string) $blocProg['libelle']);
+        echo '<p class="titre-cp">Compétences de fin de cycle</p><ol class="liste-cp">';
+        foreach ($compsTheme as $libComp) {
+            echo '<li>' . View::e($libComp) . '</li>';
+        }
+        echo '</ol></td>';
+        if ($sousThemes === []) {
+            echo '<td class="c-cp muted">—</td><td class="c-cp-lib muted">Aucune connaissance chargée pour ce thème.</td></tr>';
+            continue;
+        }
+        $premier = true;
+        $rangSous = 0;
+        foreach ($sousThemes as $titreSous => $itemsSous) {
+            $rangSous++;
+            echo $premier ? '' : '<tr>';
+            $premier = false;
+            echo '<td class="c-cp"><strong>' . $rangSous . '</strong></td>';
+            echo '<td class="c-cp-lib"><strong>' . View::e($titreSous) . '</strong> <span class="muted">(' . count($itemsSous) . ')</span>';
+            echo '<ul class="items">';
+            foreach ($itemsSous as $itemSous) {
+                echo '<li class="src"><span class="tag ok">BO</span>' . View::e($itemSous) . '</li>';
+            }
+            echo '</ul></td></tr>';
+        }
+    }
+}
 $rangCompetence = 0;
         $rangBloc = 0;
-        foreach ($fiche['blocs'] as $bloc) {
+        foreach (($estProgramme ? [] : $fiche['blocs']) as $bloc) {
             $rangBloc++;
             $codeBloc = (string) $bloc['code'];
             $competencesBloc = $competencesParBloc[(int) $bloc['id']] ?? [];
@@ -1698,7 +1743,10 @@ $rangCompetence = 0;
     echo '<h1>Mise à jour</h1>';
     echo '<style>.journal{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:12px}'
         . ' .maj-lien{display:inline-block;margin:.3rem 0 .6rem;padding:.45rem .9rem;border:1px solid #14304a;border-radius:6px;'
-        . 'text-decoration:none;color:#14304a;font-weight:600;white-space:nowrap}</style>';
+        . 'text-decoration:none;color:#14304a;font-weight:600;white-space:nowrap}.c-at-lib .titre-cp{margin:.5rem 0 .2rem;font-size:.8rem}
+.c-at-lib .liste-cp{margin:0 0 0 1rem;padding:0;font-size:.82rem}
+.c-at-lib .liste-cp li{margin:.22rem 0}
+</style>';
     echo '<p><a class="maj-lien" href="install.php">Ouvrir install.php</a>'
         . ' <span class="muted">Applique les scripts de schéma en attente (010 à 015) et affiche ce qui manque.</span></p>';
     echo '<h2>Version en cours : ' . View::e($updaterMaj->versionInstallee()) . '</h2>';
