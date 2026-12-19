@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.95 — 19/12/2026
+- Fiche collège : le volet « Détail REAC » et les pastilles « aucun REAC rapproché » disparaissent des
+  compétences du programme. Le bulletin officiel ne publie ni critères ni savoir-faire ni savoirs pour la
+  technologie, il n y avait donc rien à déplier ; la mention « compétence du programme » la remplace.
+- Les fiches RNCP gardent le détail REAC, les liens proposés et les boutons de validation.
+
 ## 7.94 — 19/12/2026
 - Phase volume : pour une certification dont la source est « education_nationale » (programme de collège), le
   volume est prérempli avec les horaires officiels au lieu des 600 h. Technologie en 5e, 4e et 3e :
