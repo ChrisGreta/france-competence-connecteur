@@ -1123,6 +1123,27 @@ $rangCompetence = 0;
                         echo '<details style="margin:.4rem 0 0"><summary class="muted">' . View::e($titreBloc) . '</summary>'
                             . '<div class="muted" style="white-space:pre-line;margin:.3rem 0 0">' . View::e((string) $valeurBloc) . '</div></details>';
                     }
+                    if ($estProgramme) {
+                        $reqConn = Db::pdo($config['db'])->prepare('SELECT groupe, libelle FROM ref_connaissance WHERE bloc_id = ? ORDER BY groupe, ordre, id');
+                        $reqConn->execute([(int) $bloc['id']]);
+                        $connBloc = $reqConn->fetchAll(PDO::FETCH_ASSOC);
+                        if ($connBloc !== []) {
+                            echo '<details style="margin:.4rem 0 0"><summary class="muted">Connaissances officielles (' . count($connBloc) . ')</summary>';
+                            $groupeCourant = null;
+                            foreach ($connBloc as $ligneConn) {
+                                $g = (string) $ligneConn['groupe'];
+                                if ($g !== $groupeCourant) {
+                                    if ($groupeCourant !== null) {
+                                        echo '</ul>';
+                                    }
+                                    echo '<p class="muted" style="margin:.4rem 0 .1rem"><strong>' . View::e($g) . '</strong></p><ul class="items">';
+                                    $groupeCourant = $g;
+                                }
+                                echo '<li class="src"><span class="tag ok">BO</span>' . View::e((string) $ligneConn['libelle']) . '</li>';
+                            }
+                            echo '</ul></details>';
+                        }
+                    }
                     echo '</td>';
                 }
                 echo '<td class="c-cp"><strong>' . $rangCompetence . '</strong></td>';
