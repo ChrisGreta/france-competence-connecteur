@@ -502,41 +502,48 @@ if ($page === 'dashboard') {
         echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($libelleNiveau) . '</option>';
     }
     echo '</select>';
-    if ($filters['source'] !== 'education_nationale') {
-    echo '<select name="vue" onchange="this.form.submit()">';
-    $libellesVue = [
-        'actives' => 'Actives',
-        'actives_tout' => 'Actives, échues comprises',
-        'archivees' => 'Archivées (fin > 1 an)',
-        'inactives' => 'Inactives',
-        'toutes' => 'Tous états',
-    ];
-    foreach ($libellesVue as $valeurVue => $libelleVue) {
-        echo '<option value="' . $valeurVue . '"' . ($vue === $valeurVue ? ' selected' : '') . '>' . $libelleVue . '</option>';
+    if ($filters['source'] === '') {
+        echo '<span class="muted" style="align-self:center">Choisissez une source : certificateur, REAC et état pour le RNCP ; matière pour les programmes.</span>';
     }
-    echo '</select><select name="certificateur" onchange="this.form.submit()"><option value="">Tous certificateurs</option>';
-    foreach ($repository->certificateurs() as $certificateur) {
-        $selected = $filters['certificateur'] === (string) $certificateur['siret'] ? ' selected' : '';
-        echo '<option value="' . View::e($certificateur['siret']) . '"' . $selected . '>'
-            . View::e(mb_substr((string) $certificateur['nom'], 0, 40)) . ' (' . (int) $certificateur['nb'] . ')</option>';
+    if ($filters['source'] === 'rncp') {
+        echo '<select name="vue" onchange="this.form.submit()">';
+        $libellesVue = [
+            'actives' => 'Actives',
+            'actives_tout' => 'Actives, échues comprises',
+            'archivees' => 'Archivées (fin > 1 an)',
+            'inactives' => 'Inactives',
+            'toutes' => 'Tous états',
+        ];
+        foreach ($libellesVue as $valeurVue => $libelleVue) {
+            echo '<option value="' . $valeurVue . '"' . ($vue === $valeurVue ? ' selected' : '') . '>' . $libelleVue . '</option>';
+        }
+        echo '</select><select name="certificateur" onchange="this.form.submit()"><option value="">Tous certificateurs</option>';
+        foreach ($repository->certificateurs() as $certificateur) {
+            $selected = $filters['certificateur'] === (string) $certificateur['siret'] ? ' selected' : '';
+            echo '<option value="' . View::e($certificateur['siret']) . '"' . $selected . '>'
+                . View::e(mb_substr((string) $certificateur['nom'], 0, 40)) . ' (' . (int) $certificateur['nb'] . ')</option>';
+        }
+        echo '</select><select name="reac" onchange="this.form.submit()"><option value="">REAC : tous</option>';
+        foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
+            echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
+        }
+        echo '</select>';
     }
-    echo '</select><select name="reac" onchange="this.form.submit()"><option value="">REAC : tous</option>';
-    foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
-        echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
-    }
-    }
-    if ($filters['source'] !== 'rncp') {
+    if ($filters['source'] === 'education_nationale') {
         $matieresDispo = $repository->matieres();
         if ($filters['matiere'] !== '' && !in_array($filters['matiere'], $matieresDispo, true)) {
             $filters['matiere'] = '';
         }
-        if ($matieresDispo !== []) {
+        if ($matieresDispo === []) {
+            echo '<span class="muted" style="align-self:center">Aucune matière enregistrée : lancez install.php.</span>';
+        } else {
             echo '<select name="matiere" onchange="this.form.submit()"><option value="">Toutes matières</option>';
             foreach ($matieresDispo as $matiereDispo) {
                 echo '<option value="' . View::e($matiereDispo) . '"' . ($filters['matiere'] === $matiereDispo ? ' selected' : '') . '>' . View::e($matiereDispo) . '</option>';
             }
             echo '</select>';
         }
+        echo '<input type="hidden" name="vue" value="toutes">';
     }
     echo '<button type="submit">Filtrer</button>';
     echo '<select name="par" onchange="this.form.submit()">';
