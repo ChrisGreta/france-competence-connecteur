@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.98 — 19/12/2026
+- Principe rappelé dans l outil : le buffer ne contient que des textes officiels. Chaque ligne de check-list
+  porte désormais son origine, « BO » pour un texte repris du bulletin officiel, « Saisie » pour un ajout
+  manuel. Les deux ne sont jamais confondus à l affichage.
+- Le script 020 ajoute les colonnes origine et source à ref_checklist ; la saisie manuelle écrit origine
+  « saisie » par défaut.
+
 ## 7.97 — 19/12/2026
 - Check-lists des compétences du programme : sous chaque compétence, un volet « Check-list » permet
   d ajouter un critère de réussite, un savoir-faire ou un savoir, et de retirer une ligne. Le compteur
