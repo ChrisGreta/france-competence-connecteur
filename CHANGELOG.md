@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.82 — 19/12/2026
+- Fiche : les boutons « Favori » et « Simulation », portés par un formulaire, prennent le fond bleu foncé du
+  style par défaut des boutons d envoi. Ils reprennent l apparence des autres pastilles : fond blanc,
+  bord arrondi, couleur d étape sur le texte.
+- Fiche d une certification collège : le bloc du bas ne parle plus d activités types ni de rapprochement
+  REAC ; il s intitule « Thèmes et compétences du programme », avec la seule légende « compétences issues
+  du programme officiel » — vide tant que le texte n est pas découpé.
+
 ## 7.81 — 19/12/2026
 - Fiche d une certification du programme collège : la pastille REAC est remplacée par « Programme ».
   Elle ouvre la référence officielle du cycle 4 — titre, bulletin officiel, état du contenu (non chargé,
