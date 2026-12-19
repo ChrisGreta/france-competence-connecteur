@@ -1082,6 +1082,28 @@ if ($page === 'dashboard') {
                 . '<th class="c-cp">N°<br>Fiche<br>CP</th><th class="c-cp-lib">Compétences professionnelles</th>'
                 . '</tr></thead><tbody>';
         }
+        if ($estProgramme) {
+            // Programme officiel : liste simple, sans cellules fusionnées ni bascules.
+            echo '</tbody></table>';
+            $competencesDuTheme = [];
+            foreach ($fiche['competences'] as $competenceListe) {
+                $competencesDuTheme[(int) $competenceListe['bloc_id']][] = $competenceListe;
+            }
+            foreach ($fiche['blocs'] as $blocListe) {
+                echo '<h3 style="margin:1.1rem 0 .35rem">' . View::e((string) $blocListe['code']) . ' — '
+                    . View::e((string) $blocListe['libelle']) . '</h3>';
+                $listeCompetences = $competencesDuTheme[(int) $blocListe['id']] ?? [];
+                if ($listeCompetences === []) {
+                    echo '<p class="muted">Aucune compétence rattachée à ce thème.</p>';
+                    continue;
+                }
+                echo '<ol style="margin:0 0 .4rem 1.2rem;padding:0">';
+                foreach ($listeCompetences as $competenceListe) {
+                    echo '<li style="margin:.3rem 0">' . View::e((string) $competenceListe['libelle']) . '</li>';
+                }
+                echo '</ol>';
+            }
+        } else {
         $rangCompetence = 0;
         $rangBloc = 0;
         foreach ($fiche['blocs'] as $bloc) {
@@ -1196,6 +1218,7 @@ if ($page === 'dashboard') {
             }
         }
         echo '</tbody></table>';
+        }
         echo '';
 
         $textes = [
