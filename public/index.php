@@ -454,16 +454,27 @@ if ($page === 'dashboard') {
         echo '</tbody></table>';
     }
 } elseif ($page === 'certifications') {
+    $vues = [
+        'actives' => ['etat' => 'ACTIVE', 'echues' => 'exclure', 'inactives' => false],
+        'actives_tout' => ['etat' => 'ACTIVE', 'echues' => 'inclure', 'inactives' => false],
+        'archivees' => ['etat' => '', 'echues' => 'seules', 'inactives' => true],
+        'inactives' => ['etat' => 'INACTIVE', 'echues' => 'inclure', 'inactives' => true],
+        'toutes' => ['etat' => '', 'echues' => 'inclure', 'inactives' => true],
+    ];
+    $vue = trim((string) ($_GET['vue'] ?? 'actives'));
+    if (!isset($vues[$vue])) {
+        $vue = 'actives';
+    }
     $filters = [
         'q' => trim((string) ($_GET['q'] ?? '')),
-        'code' => trim((string) ($_GET['code'] ?? '')),
+        'source' => trim((string) ($_GET['source'] ?? '')),
         'niveau' => trim((string) ($_GET['niveau'] ?? '')),
-        'etat' => array_key_exists('etat', $_GET) ? trim((string) $_GET['etat']) : 'ACTIVE',
+        'etat' => $vues[$vue]['etat'],
         'certificateur' => trim((string) ($_GET['certificateur'] ?? '')),
         'reac' => trim((string) ($_GET['reac'] ?? '')),
-        'inactives' => isset($_GET['inactives']),
-        'echues' => trim((string) ($_GET['echues'] ?? 'exclure')),
-        'jours' => (int) ($_GET['jours'] ?? 365),
+        'inactives' => $vues[$vue]['inactives'],
+        'echues' => $vues[$vue]['echues'],
+        'jours' => 365,
     ];
     $pageNum = max(1, (int) ($_GET['page'] ?? 1));
     $parPage = (int) ($_GET['par'] ?? 25);
@@ -473,17 +484,27 @@ if ($page === 'dashboard') {
 
     echo '<h1>Certifications</h1><form class="filters" method="get">';
     echo '<input type="hidden" name="p" value="certifications">';
-    echo '<input name="q" placeholder="Intitulé" value="' . View::e($filters['q']) . '">';
-    echo '<input name="code" placeholder="Code fiche" value="' . View::e($filters['code']) . '">';
-    echo '<select name="niveau"><option value="">Tous niveaux</option>';
+    echo '<input name="q" placeholder="Intitulé ou code" value="' . View::e($filters['q']) . '">';
+    echo '<select name="source"><option value="">Toutes sources</option>';
+    foreach (['rncp' => 'RNCP', 'education_nationale' => 'Programme collège'] as $valeurSource => $libelleSource) {
+        $selected = $filters['source'] === $valeurSource ? ' selected' : '';
+        echo '<option value="' . $valeurSource . '"' . $selected . '>' . $libelleSource . '</option>';
+    }
+    echo '</select><select name="niveau"><option value="">Tous niveaux</option>';
     foreach ($repository->niveaux() as $niveau) {
         $selected = $filters['niveau'] === (string) $niveau ? ' selected' : '';
         echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($niveau) . '</option>';
     }
-    echo '</select><select name="etat"><option value=""' . ($filters['etat'] === '' ? ' selected' : '') . '>Tous états</option>';
-    foreach (['ACTIVE' => 'Actives', 'INACTIVE' => 'Inactives'] as $value => $label) {
-        $selected = $filters['etat'] === $value ? ' selected' : '';
-        echo '<option value="' . $value . '"' . $selected . '>' . $label . '</option>';
+    echo '</select><select name="vue">';
+    $libellesVue = [
+        'actives' => 'Actives',
+        'actives_tout' => 'Actives, échues comprises',
+        'archivees' => 'Archivées (fin > 1 an)',
+        'inactives' => 'Inactives',
+        'toutes' => 'Tous états',
+    ];
+    foreach ($libellesVue as $valeurVue => $libelleVue) {
+        echo '<option value="' . $valeurVue . '"' . ($vue === $valeurVue ? ' selected' : '') . '>' . $libelleVue . '</option>';
     }
     echo '</select><select name="certificateur"><option value="">Tous certificateurs</option>';
     foreach ($repository->certificateurs() as $certificateur) {
@@ -495,12 +516,6 @@ if ($page === 'dashboard') {
     foreach (['oui' => 'REAC chargé', 'non' => 'sans REAC'] as $valeurReac => $libelleReac) {
         echo '<option value="' . $valeurReac . '"' . ($filters['reac'] === $valeurReac ? ' selected' : '') . '>' . $libelleReac . '</option>';
     }
-    echo '</select><select name="echues">';
-    foreach (['exclure' => 'Échues : exclues', 'inclure' => 'Échues : incluses', 'seules' => 'Échues : seulement'] as $valeurEchue => $libelleEchue) {
-        $selected = $filters['echues'] === $valeurEchue ? ' selected' : '';
-        echo '<option value="' . $valeurEchue . '"' . $selected . '>' . $libelleEchue . '</option>';
-    }
-    echo '</select><input name="jours" type="number" min="0" step="30" value="' . (int) $filters['jours'] . '" style="width:6rem" title="Nombre de jours après la fin d enregistrement">';
     echo '<button type="submit">Filtrer</button>';
     echo '<select name="par" onchange="this.form.submit()">';
     foreach ([25, 50, 100, 500] as $taillePage) {
@@ -524,7 +539,8 @@ if ($page === 'dashboard') {
             . '<input type="hidden" name="action" value="favori"><input type="hidden" name="numero" value="' . View::e($row['numero_fiche']) . '">'
             . '<button class="small ' . ($favori ? '' : 'ghost') . '" title="Favori">' . ($favori ? '★' : '☆') . '</button></form></td>'
             . '<td><a href="?p=fiche&amp;n=' . urlencode((string) $row['numero_fiche']) . '">' . View::e($row['numero_fiche']) . '</a></td>'
-            . '<td>' . View::e($row['intitule']) . '</td>'
+            . '<td>' . View::e($row['intitule'])
+            . ((string) ($row['source'] ?? 'rncp') === 'education_nationale' ? ' <span class="tag">collège</span>' : '') . '</td>'
             . '<td>' . View::e((string) $row['niveau_code']) . '</td>'
             . '<td class="muted">' . View::e((string) $row['type_enregistrement']) . '</td>'
             . '<td class="muted" title="' . View::e((string) ($row['certificateurs'] ?? '')) . '">' . View::e($certAff) . '</td>'
@@ -537,7 +553,7 @@ if ($page === 'dashboard') {
     echo '</tbody></table>';
     $derniere = max(1, (int) ceil($total / $perPage));
     if ($derniere > 1) {
-        $base = ['p' => 'certifications', 'q' => $filters['q'], 'code' => $filters['code'], 'niveau' => $filters['niveau'], 'etat' => $filters['etat'], 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'echues' => $filters['echues'], 'jours' => $filters['jours'], 'par' => $perPage];
+        $base = ['p' => 'certifications', 'q' => $filters['q'], 'source' => $filters['source'], 'niveau' => $filters['niveau'], 'vue' => $vue, 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'par' => $perPage];
         $lienPage = static function (int $n) use ($base): string {
             return '?' . http_build_query($base + ['page' => $n]);
         };
