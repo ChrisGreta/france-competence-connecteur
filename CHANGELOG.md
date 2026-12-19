@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 7.84 — 19/12/2026
+- Onglet Documents : le bouton « Charger le programme » prenait le fond bleu foncé du style par défaut des
+  boutons d envoi ; il passe en blanc avec bord discret, comme les autres actions.
+
 ## 7.83 — 19/12/2026
 - Onglet Documents : le bouton « Charger le programme » accepte le PDF directement. Le serveur tente
   pdftotext, puis Ghostscript, puis l extracteur PHP PdfText, la même chaîne de repli que l import REAC ;
