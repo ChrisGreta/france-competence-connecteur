@@ -37,10 +37,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
         if (!is_array($docFichier) || (int) ($docFichier['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             throw new RuntimeException('Aucun fichier reçu.');
         }
-        if (!str_ends_with(strtolower((string) $docFichier['name']), '.txt')) {
-            throw new RuntimeException('Le serveur ne sait pas extraire un PDF : déposez le texte (.txt) produit par pdftotext -layout.');
+        $docNomFichier = strtolower((string) $docFichier['name']);
+        $docTmp = (string) $docFichier['tmp_name'];
+        if (str_ends_with($docNomFichier, '.txt')) {
+            $docTexte = (string) file_get_contents($docTmp);
+        } elseif (str_ends_with($docNomFichier, '.pdf')) {
+            $docTexte = docTexteDepuisPdf($docTmp);
+            if (trim($docTexte) === '') {
+                throw new RuntimeException('Aucun texte extrait de ce PDF : il est probablement scanné. Déposez la version .txt produite par pdftotext -layout.');
+            }
+        } else {
+            throw new RuntimeException('Formats acceptés : PDF ou TXT.');
         }
-        $docTexte = (string) file_get_contents((string) $docFichier['tmp_name']);
         if (trim($docTexte) === '') {
             throw new RuntimeException('Le fichier est vide.');
         }
@@ -182,8 +190,8 @@ foreach ($docLibelles as $docCle => $docTexte) {
                 . View::csrfField($csrf)
                 . '<input type="hidden" name="action" value="doc_texte">'
                 . '<input type="hidden" name="code" value="' . View::e((string) $docDoc['code']) . '">'
-                . '<input type="file" name="texte" accept=".txt" required style="font-size:12px">'
-                . '<button type="submit" class="small">Charger le texte</button></form>';
+                . '<input type="file" name="texte" accept=".pdf,.txt" required style="font-size:12px">'
+                . '<button type="submit" class="small">Charger le programme</button></form>';
             $docCharge = in_array((string) $docDoc['statut'], ['parse', 'partiel'], true);
             echo '<p class="doc-meta" style="margin:.35rem 0 0">' . ($docCharge
                 ? 'Contenu chargé et découpé : ce texte alimente les compétences des certifications rattachées.'
@@ -192,4 +200,35 @@ foreach ($docLibelles as $docCle => $docTexte) {
         }
         echo '</section>';
     }
+}
+
+/**
+ * Texte d'un PDF : pdftotext, puis Ghostscript, puis l'extracteur PHP.
+ * Même chaîne de repli que l'import REAC, sans dépendance obligatoire.
+ */
+function docTexteDepuisPdf(string $chemin): string
+{
+    $cible = sys_get_temp_dir() . '/doc-' . bin2hex(random_bytes(4)) . '.txt';
+    foreach (['pdftotext' => 'pdftotext -layout ', 'gs' => 'gs -q -dNOPAUSE -dBATCH -sDEVICE=txtwrite -sOutputFile='] as $binaire => $gabarit) {
+        $present = $binaire === 'pdftotext' ? ReacImporter::pdftotextDisponible() : ReacImporter::ghostscriptDisponible();
+        if (!$present) {
+            continue;
+        }
+        @unlink($cible);
+        $commande = $binaire === 'pdftotext'
+            ? $gabarit . escapeshellarg($chemin) . ' ' . escapeshellarg($cible) . ' 2>&1'
+            : $gabarit . escapeshellarg($cible) . ' ' . escapeshellarg($chemin) . ' 2>&1';
+        @exec($commande);
+        if (is_file($cible)) {
+            $texte = (string) file_get_contents($cible);
+            @unlink($cible);
+            if (trim($texte) !== '') {
+                return $texte;
+            }
+        }
+    }
+    if (class_exists('PdfText')) {
+        return PdfText::extraire($chemin);
+    }
+    return '';
 }
