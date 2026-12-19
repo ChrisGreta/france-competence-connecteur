@@ -1089,6 +1089,28 @@ $rangCompetence = 0;
             $codeBloc = (string) $bloc['code'];
             $competencesBloc = $competencesParBloc[(int) $bloc['id']] ?? [];
             $lignesBloc = 1;
+            if ($estProgramme) {
+                $reqConnLigne = Db::pdo($config['db'])->prepare('SELECT groupe, libelle FROM ref_connaissance WHERE bloc_id = ? ORDER BY ordre, id');
+                $reqConnLigne->execute([(int) $bloc['id']]);
+                $connLigne = $reqConnLigne->fetchAll(PDO::FETCH_ASSOC);
+                if ($connLigne !== []) {
+                    echo '<tr><td colspan="4" style="background:#eef7ea;padding:.5rem .6rem">'
+                        . '<details><summary class="muted">Connaissances officielles du thème (' . count($connLigne) . ')</summary>';
+                    $groupeVu = null;
+                    foreach ($connLigne as $ligneConn) {
+                        $g = (string) $ligneConn['groupe'];
+                        if ($g !== $groupeVu) {
+                            if ($groupeVu !== null) {
+                                echo '</ul>';
+                            }
+                            echo '<p class="muted" style="margin:.4rem 0 .1rem"><strong>' . View::e($g) . '</strong></p><ul class="items">';
+                            $groupeVu = $g;
+                        }
+                        echo '<li class="src"><span class="tag ok">BO</span>' . View::e((string) $ligneConn['libelle']) . '</li>';
+                    }
+                    echo '</ul></details></td></tr>';
+                }
+            }
             $premiere = true;
             if ($competencesBloc === []) {
                 echo '<tr><td class="c-at" rowspan="1"><strong>' . $rangBloc . '</strong></td>'
@@ -1110,7 +1132,7 @@ $rangCompetence = 0;
                         . '<input type="checkbox" class="at-bascule" id="at-' . $rangBloc . '-' . $rangCompetence . '" aria-hidden="true">'
                         . '<label class="at-volet" for="at-' . $rangBloc . '-' . $rangCompetence . '" title="Afficher l activité type">' . $rangBloc . '</label></td>';
                     echo '<td class="c-at-lib" rowspan="' . $lignesBloc . '">'
-                        . '<label class="at-fermer" for="at-' . $rangBloc . '" title="Refermer">Fermer ×</label>'
+                        . '<label class="at-fermer" for="at-' . $rangBloc . '-' . $rangCompetence . '" title="Refermer">Fermer ×</label>'
                         . '<strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle']);
                     if (!empty($bloc['duree_epreuve_min'])) {
                         echo ' <span class="tag">' . (int) $bloc['duree_epreuve_min'] . ' min</span>';
@@ -1122,27 +1144,6 @@ $rangCompetence = 0;
                         }
                         echo '<details style="margin:.4rem 0 0"><summary class="muted">' . View::e($titreBloc) . '</summary>'
                             . '<div class="muted" style="white-space:pre-line;margin:.3rem 0 0">' . View::e((string) $valeurBloc) . '</div></details>';
-                    }
-                    if ($estProgramme) {
-                        $reqConn = Db::pdo($config['db'])->prepare('SELECT groupe, libelle FROM ref_connaissance WHERE bloc_id = ? ORDER BY groupe, ordre, id');
-                        $reqConn->execute([(int) $bloc['id']]);
-                        $connBloc = $reqConn->fetchAll(PDO::FETCH_ASSOC);
-                        if ($connBloc !== []) {
-                            echo '<details style="margin:.4rem 0 0"><summary class="muted">Connaissances officielles (' . count($connBloc) . ')</summary>';
-                            $groupeCourant = null;
-                            foreach ($connBloc as $ligneConn) {
-                                $g = (string) $ligneConn['groupe'];
-                                if ($g !== $groupeCourant) {
-                                    if ($groupeCourant !== null) {
-                                        echo '</ul>';
-                                    }
-                                    echo '<p class="muted" style="margin:.4rem 0 .1rem"><strong>' . View::e($g) . '</strong></p><ul class="items">';
-                                    $groupeCourant = $g;
-                                }
-                                echo '<li class="src"><span class="tag ok">BO</span>' . View::e((string) $ligneConn['libelle']) . '</li>';
-                            }
-                            echo '</ul></details>';
-                        }
                     }
                     echo '</td>';
                 }
