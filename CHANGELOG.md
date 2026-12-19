@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.72 — 19/12/2026
+- Filtre de source sur la liste des certifications : RNCP ou programme du college, avec repli sur le
+  prefixe EN- tant que le script 010 n est pas applique. Une etiquette « college » signale les fiches
+  de l education nationale dans la colonne Intitule.
+- Filtres resserres : la recherche porte sur l intitule ou le code (le champ « Code fiche » disparait),
+  et les trois choix d echeance sont fondus dans un seul selecteur d etat — actives, actives echeues
+  comprises, archivees (fin de plus d un an), inactives, tous etats. Le champ « jours » disparait, le
+  seuil reste fixe a 365 jours.
+
 ## 7.71 — 19/12/2026
 - Reparation de l installateur : une requete de controle en fin de script (SELECT) etait executee
   avec exec(), laissait un curseur ouvert et faisait echouer l instruction suivante avec l erreur
