@@ -714,7 +714,9 @@ if ($page === 'dashboard') {
         }
 
         $c2 = $couleurEtape('2');
-        if ($liensFiche === []) {
+        if ($estProgramme) {
+            // Aucun rapprochement REAC à faire sur un programme scolaire.
+        } elseif ($liensFiche === []) {
             echo '<span class="proc-etape" style="color:' . $c2 . '"><span class="proc-ico">&#128279;</span> Liens</span>';
         } else {
             echo '<button type="button" class="proc-etape proc-bouton" style="color:' . $c2 . '" data-dialog="liens-fiche">'
@@ -1013,10 +1015,20 @@ if ($page === 'dashboard') {
             echo '<h2>Activités types et compétences professionnelles</h2>';
             echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
         }
-        echo '<table class="at-cp"><thead><tr>'
-            . '<th class="c-at">N°<br>Fiche<br>AT</th><th class="c-at-lib">Activités types</th>'
-            . '<th class="c-cp">N°<br>Fiche<br>CP</th><th class="c-cp-lib">Compétences professionnelles</th>'
-            . '</tr></thead><tbody>';
+        if ($estProgramme) {
+            echo '<table class="at-cp"><thead><tr>'
+                . '<th class="c-at">Thème</th><th class="c-at-lib">Intitulé du thème</th>'
+                . '<th class="c-cp">Code</th><th class="c-cp-lib">Compétences du programme</th>'
+                . '</tr></thead><tbody>';
+            if ($fiche['blocs'] === []) {
+                echo '<tr><td colspan="4" class="muted">Aucun thème découpé pour l instant : le texte du programme est chargé, il reste à le découper.</td></tr>';
+            }
+        } else {
+            echo '<table class="at-cp"><thead><tr>'
+                . '<th class="c-at">N°<br>Fiche<br>AT</th><th class="c-at-lib">Activités types</th>'
+                . '<th class="c-cp">N°<br>Fiche<br>CP</th><th class="c-cp-lib">Compétences professionnelles</th>'
+                . '</tr></thead><tbody>';
+        }
         $rangCompetence = 0;
         $rangBloc = 0;
         foreach ($fiche['blocs'] as $bloc) {
