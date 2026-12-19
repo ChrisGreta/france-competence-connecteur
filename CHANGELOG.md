@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.83 — 19/12/2026
+- Onglet Documents : le bouton « Charger le programme » accepte le PDF directement. Le serveur tente
+  pdftotext, puis Ghostscript, puis l extracteur PHP PdfText, la même chaîne de repli que l import REAC ;
+  le texte obtenu est stocké dans tmp/docs/CODE.txt avec son empreinte, statut « texte extrait ».
+- Un PDF scanné, sans couche texte, est refusé avec un message qui demande le .txt ; le bouton reste
+  utilisable avec un .txt si la conversion échoue.
+
 ## 7.82 — 19/12/2026
 - Fiche : les boutons « Favori » et « Simulation », portés par un formulaire, prennent le fond bleu foncé du
   style par défaut des boutons d envoi. Ils reprennent l apparence des autres pastilles : fond blanc,
