@@ -839,14 +839,27 @@ if ($page === 'dashboard') {
         }
         echo '</dialog>';
 
+        $volumeParDefaut = 600;
+        $horaireFiche = null;
+        if ($estProgramme) {
+            $horaireFiche = Horaire::pour(Db::pdo($config['db']), (string) $numero, 'Technologie');
+            if ($horaireFiche !== null) {
+                $volumeParDefaut = (int) round($horaireFiche['heures_annuelles']);
+            }
+        }
         echo '<dialog id="volume-fiche" style="max-width:520px"><form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem"><strong>Volume horaire de la formation</strong><button class="ghost small">Fermer</button></form>';
-        echo '<p class="muted">Volume total attendu, en heures. 600 h est une valeur de saisie par defaut : rien n est impose ni deduit de l import.</p>';
+        if ($horaireFiche !== null) {
+            echo '<p class="muted">Volume prévisionnel du programme : ' . View::e(Horaire::libelle($horaireFiche))
+                . '. La valeur reste modifiable.</p>';
+        } else {
+            echo '<p class="muted">Volume total attendu, en heures. 600 h est une valeur de saisie par defaut : rien n est impose ni deduit de l import.</p>';
+        }
         echo '<form method="post" action="' . $actionFiche . '">' . View::csrfField($csrf)
             . '<input type="hidden" name="action" value="volume_save">'
             . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
             . '<input type="hidden" name="retour_page" value="fiche">'
             . '<label>Heures <input type="number" name="heures" min="1" max="5000" step="1" value="'
-            . (int) round($volumeFiche['simule'] ? $volumeFiche['heures'] : 600) . '"' . ($prepFiche['pret'] ? '' : ' disabled') . '></label>'
+            . (int) round($volumeFiche['simule'] ? $volumeFiche['heures'] : $volumeParDefaut) . '"' . ($prepFiche['pret'] ? '' : ' disabled') . '></label>'
             . '<label>Mode <select name="mode"' . ($prepFiche['pret'] ? '' : ' disabled') . '>';
         foreach (['heures' => 'Volume total saisi', 'reac' => 'Parts issues du REAC', 'epreuve' => 'Parts calées sur les durées d épreuve'] as $cleMode => $libelleMode) {
             echo '<option value="' . $cleMode . '"' . ((string) $volumeFiche['mode'] === $cleMode ? ' selected' : '') . '>' . $libelleMode . '</option>';
