@@ -546,11 +546,6 @@ if ($page === 'dashboard') {
         echo '<input type="hidden" name="vue" value="toutes">';
     }
     echo '<button type="submit">Filtrer</button>';
-    echo '<select name="par" onchange="this.form.submit()">';
-    foreach ([25, 50, 100, 500] as $taillePage) {
-        echo '<option value="' . $taillePage . '"' . ($perPage === $taillePage ? ' selected' : '') . '>' . $taillePage . ' par page</option>';
-    }
-    echo '</select>';
     echo '<a href="?p=certifications" style="align-self:center;font-size:13px">Réinitialiser</a></form>';
     echo '<p class="muted">' . (int) $total . ' fiche(s).</p>';
     echo '<table><thead><tr><th></th><th>Code</th><th>Intitulé</th><th>Niveau</th><th>Type</th><th>Certificateur</th><th>État</th><th>Comp.</th><th>REAC</th><th>Fin</th></tr></thead><tbody>';
@@ -580,6 +575,28 @@ if ($page === 'dashboard') {
             . View::e((string) $row['date_fin_enregistrement']) . '</td></tr>';
     }
     echo '</tbody></table>';
+    $champsParPage = [
+        'p' => 'certifications',
+        'q' => $filters['q'],
+        'source' => $filters['source'],
+        'niveau' => $filters['niveau'],
+        'vue' => $vue,
+        'matiere' => $filters['matiere'],
+        'certificateur' => $filters['certificateur'],
+        'reac' => $filters['reac'],
+    ];
+    echo '<form method="get" class="pager-par">';
+    foreach ($champsParPage as $nomChamp => $valeurChamp) {
+        if ((string) $valeurChamp === '') {
+            continue;
+        }
+        echo '<input type="hidden" name="' . View::e($nomChamp) . '" value="' . View::e((string) $valeurChamp) . '">';
+    }
+    echo '<span class="muted">Afficher</span><select name="par" onchange="this.form.submit()">';
+    foreach ([25, 50, 100, 500] as $taillePage) {
+        echo '<option value="' . $taillePage . '"' . ($perPage === $taillePage ? ' selected' : '') . '>' . $taillePage . '</option>';
+    }
+    echo '</select><span class="muted">par page</span></form>';
     $derniere = max(1, (int) ceil($total / $perPage));
     if ($derniere > 1) {
         $base = ['p' => 'certifications', 'q' => $filters['q'], 'source' => $filters['source'], 'niveau' => $filters['niveau'], 'vue' => $vue, 'matiere' => $filters['matiere'], 'certificateur' => $filters['certificateur'], 'reac' => $filters['reac'], 'par' => $perPage];
