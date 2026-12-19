@@ -56,8 +56,9 @@ $out = [
     'certification' => $lire('SELECT * FROM rncp_certification WHERE numero_fiche = ?', [$numero]),
     'blocs' => $lire('SELECT * FROM rncp_bloc WHERE numero_fiche = ? ORDER BY ordre, code', [$numero]),
     'competences' => $lire('SELECT * FROM rncp_competence WHERE numero_fiche = ? ORDER BY bloc_id, ordre', [$numero]),
-    'checklist' => $lire('SELECT * FROM ref_checklist WHERE numero_fiche = ? ORDER BY id', [$numero]),
-    'documents' => $lire("SELECT id, code, titre, reference, statut, numero_fiche, url_officielle, empreinte FROM doc_document WHERE numero_fiche = ? OR code LIKE 'EN-TECH%' ORDER BY id", [$numero]),
+    'connaissances' => $lire('SELECT * FROM ref_connaissance WHERE bloc_id IN (SELECT id FROM rncp_bloc WHERE numero_fiche = ?) ORDER BY bloc_id, ordre, id', [$numero]),
+    'checklist' => $lire('SELECT * FROM ref_checklist WHERE competence_id IN (SELECT id FROM rncp_competence WHERE numero_fiche = ?) ORDER BY competence_id, type, ordre, id', [$numero]),
+    'documents' => $lire("SELECT id, code, titre, reference, statut, date_publication FROM doc_document WHERE code LIKE 'EN-TECH%' ORDER BY id", [$numero]),
     'compteurs' => [],
 ];
 
@@ -74,5 +75,6 @@ if (!isset($out['competences']['_erreur'])) {
     $out['compteurs']['competences_par_bloc'] = $parBloc;
 }
 $out['compteurs']['checklist'] = isset($out['checklist']['_erreur']) ? null : count($out['checklist']);
+$out['compteurs']['connaissances'] = isset($out['connaissances']['_erreur']) ? null : count($out['connaissances']);
 
 echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
