@@ -18,14 +18,14 @@ final class Checklist
     {
         $resultat = ['critere' => [], 'savoir_faire' => [], 'savoir' => []];
         try {
-            $req = $pdo->prepare('SELECT id, type, libelle FROM ref_checklist
+            $req = $pdo->prepare('SELECT id, type, libelle, origine FROM ref_checklist
                                    WHERE competence_id = ? AND niveau_code = ?
                                    ORDER BY type, ordre, id');
             $req->execute([$competenceId, $niveau]);
             foreach ($req->fetchAll(PDO::FETCH_ASSOC) as $ligne) {
                 $type = (string) $ligne['type'];
                 if (isset($resultat[$type])) {
-                    $resultat[$type][] = ['id' => (int) $ligne['id'], 'libelle' => (string) $ligne['libelle']];
+                    $resultat[$type][] = ['id' => (int) $ligne['id'], 'libelle' => (string) $ligne['libelle'], 'origine' => (string) ($ligne['origine'] ?? 'saisie')];
                 }
             }
         } catch (Throwable $e) {
@@ -49,8 +49,8 @@ final class Checklist
                                  WHERE competence_id = ? AND niveau_code = ? AND type = ?');
         $ordre->execute([$competenceId, $niveau, $type]);
         $suivant = (int) $ordre->fetchColumn();
-        $req = $pdo->prepare('INSERT INTO ref_checklist (competence_id, niveau_code, type, libelle, ordre)
-                              VALUES (?, ?, ?, ?, ?)
+        $req = $pdo->prepare("INSERT INTO ref_checklist (competence_id, niveau_code, type, libelle, ordre, origine)
+                              VALUES (?, ?, ?, ?, ?, 'saisie')
                               ON DUPLICATE KEY UPDATE ordre = ordre');
         $req->execute([$competenceId, $niveau, $type, mb_substr($libelle, 0, 500), $suivant]);
         return $req->rowCount() > 0;
