@@ -91,7 +91,9 @@ final class Migrations
     public function appliquer(): array
     {
         $this->journal();
-        $verrou = (int) $this->pdo->query("SELECT GET_LOCK('rncp_migration', 5)")->fetchColumn();
+        $stmtVerrou = $this->pdo->query("SELECT GET_LOCK('rncp_migration', 5)");
+        $verrou = (int) $stmtVerrou->fetchColumn();
+        $stmtVerrou->closeCursor();
         if ($verrou !== 1) {
             return ['appliquees' => [], 'ignore' => true, 'message' => 'migration deja en cours'];
         }
@@ -101,7 +103,7 @@ final class Migrations
                 $debut = microtime(true);
                 foreach ($this->instructions($migration['chemin']) as $sql) {
                     try {
-                        $this->pdo->exec($sql);
+                        $this->executer($sql);
                     } catch (PDOException $e) {
                         $code = (int) ($e->errorInfo[1] ?? 0);
                         if (in_array($code, [1005, 1050, 1060, 1061, 1062, 1068, 1091, 1215, 1826], true)) {
@@ -134,7 +136,9 @@ final class Migrations
                 $rapport['appliquees'][] = $migration['fichier'];
             }
         } finally {
-            $this->pdo->query("SELECT RELEASE_LOCK('rncp_migration')");
+            $stmtLibere = $this->pdo->query("SELECT RELEASE_LOCK('rncp_migration')");
+            $stmtLibere->fetchColumn();
+            $stmtLibere->closeCursor();
         }
         return $rapport;
     }
@@ -153,6 +157,20 @@ final class Migrations
             self::$derniereErreur = $e->getMessage();
             return ['appliquees' => [], 'ignore' => true, 'message' => $e->getMessage()];
         }
+    }
+
+    /** Instruction a lignes : on vide le curseur avant la suivante (erreur 2014). */
+    private function executer(string $sql): void
+    {
+        if (preg_match('/^\s*(SELECT|SHOW|DESCRIBE|EXPLAIN|WITH|VALUES|TABLE|CALL)\b/i', $sql) === 1) {
+            $stmt = $this->pdo->query($sql);
+            if ($stmt !== false) {
+                $stmt->fetchAll();
+                $stmt->closeCursor();
+            }
+            return;
+        }
+        $this->pdo->exec($sql);
     }
 
     /** @return string[] */
