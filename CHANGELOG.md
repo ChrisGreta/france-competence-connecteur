@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.75 — 19/12/2026
+- Le filtre de niveau depend desormais de la source : programme du college propose 3e, 4e et 5e,
+  RNCP propose NIV3 a NIV8 et REPRISE, et « toutes sources » garde la liste complete. Un niveau
+  devenu incompatible avec la source choisie est remis a zero au lieu de vider la liste.
+
 ## 7.74 — 19/12/2026
 - Liste des certifications : les cinq listes deroulantes (source, niveau, etat, certificateur, REAC)
   appliquent le filtre des le changement de valeur, sans passer par le bouton « Filtrer ». Le bouton
