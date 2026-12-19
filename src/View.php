@@ -151,6 +151,7 @@ final class View
                 'certifications' => 'Certifications',
                 'liens' => 'Liens REAC',
                 'etiquettes' => 'Étiquettes',
+                'documents' => 'Documents',
                 'imports' => 'Imports',
                 'maj' => 'Mise à jour',
                 'deploiement' => 'Déploiement',
@@ -171,11 +172,12 @@ final class View
                 'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
                 'deploiement' => '<circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M12 7.5v9"/>',
                 'diag' => '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+                'documents' => '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M4 7v14"/><path d="M9 12h6M9 16h4"/>',
                 'logout' => '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
             ];
             $groupes = [
                 ['cle' => 'gestion', 'libelle' => 'Gestion France Compétences', 'icone' => 'certifications',
-                    'pages' => ['certifications', 'favoris', 'liens', 'etiquettes']],
+                    'pages' => ['certifications', 'favoris', 'liens', 'etiquettes', 'documents']],
                 ['cle' => 'admin', 'libelle' => 'Administration', 'icone' => 'maj',
                     'pages' => ['imports', 'maj', 'deploiement', 'journal', 'mail', 'diag']],
             ];
