@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.86 — 19/12/2026
+- Fiche d une certification collège : la pastille « Liens » disparaît, faute de REAC à rapprocher. Le
+  parcours se lit Favori, Programme, Volume, Simulation.
+- Le tableau du bas prend des colonnes de programme (Thème, Intitulé du thème, Code, Compétences du
+  programme) et affiche une ligne d attente tant que le texte n est pas découpé, au lieu d un tableau vide.
+
 ## 7.85 — 19/12/2026
 - Fiche d une certification collège : la section « Identité et certificateur » devient « Référence du
   programme ». Elle donne l intitulé, le code, le niveau, le programme rattaché, la référence du bulletin
