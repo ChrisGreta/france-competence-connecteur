@@ -26,6 +26,18 @@ $auth = new Auth($config);
 $auth->start();
 $connecte = $auth->check();
 
+// Les liens du menu sont relatifs (?p=...) : ouverts depuis install.php, ils y
+// resteraient. On les renvoie vers le backoffice pour ne pas y être enfermé.
+if (isset($_GET['p'])) {
+    header('Location: index.php?p=' . urlencode((string) $_GET['p']));
+    exit;
+}
+if (isset($_GET['logout'])) {
+    header('Location: index.php?logout=1');
+    exit;
+}
+
+
 $key = (string) ($config['security']['secret_key'] ?? '');
 $configured = $auth->configured();
 
