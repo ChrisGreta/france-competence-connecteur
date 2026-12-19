@@ -1164,7 +1164,9 @@ if ($page === 'dashboard') {
                         echo '<details style="margin:.3rem 0"><summary class="muted">' . View::e($libelleType)
                             . ' (' . count($items) . ')</summary><ul class="items">';
                         foreach ($items as $item) {
-                            echo '<li class="src1"><span class="tag src1">Programme</span>' . View::e($item['libelle'])
+                            $estOfficiel = ($item['origine'] ?? 'saisie') === 'bo';
+                            echo '<li class="src1"><span class="tag ' . ($estOfficiel ? 'ok' : 'src1') . '">'
+                                . ($estOfficiel ? 'BO' : 'Saisie') . '</span>' . View::e($item['libelle'])
                                 . ' <form method="post" style="display:inline">' . View::csrfField($csrf)
                                 . '<input type="hidden" name="action" value="checklist_del">'
                                 . '<input type="hidden" name="numero" value="' . View::e((string) $numero) . '">'
