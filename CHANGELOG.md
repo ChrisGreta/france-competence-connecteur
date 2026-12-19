@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.74 — 19/12/2026
+- Liste des certifications : les cinq listes deroulantes (source, niveau, etat, certificateur, REAC)
+  appliquent le filtre des le changement de valeur, sans passer par le bouton « Filtrer ». Le bouton
+  reste utile pour valider une recherche tapee au clavier.
+
 ## 7.73 — 19/12/2026
 - Onglet Documents lisible sur telephone : le tableau a dix colonnes est remplace par des blocs
   empiles, un par PDF, titre et references sur toute la largeur, etat et lien de telechargement
