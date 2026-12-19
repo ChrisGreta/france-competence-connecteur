@@ -191,7 +191,7 @@ foreach ($docLibelles as $docCle => $docTexte) {
                 . '<input type="hidden" name="action" value="doc_texte">'
                 . '<input type="hidden" name="code" value="' . View::e((string) $docDoc['code']) . '">'
                 . '<input type="file" name="texte" accept=".pdf,.txt" required style="font-size:12px">'
-                . '<button type="submit" class="small">Charger le programme</button></form>';
+                . '<button type="submit" class="small" style="background:#fff;color:#14304a;border:1px solid #c7d3e0;border-radius:4px;padding:.3rem .7rem;font-size:13px;cursor:pointer">Charger le programme</button></form>';
             $docCharge = in_array((string) $docDoc['statut'], ['parse', 'partiel'], true);
             echo '<p class="doc-meta" style="margin:.35rem 0 0">' . ($docCharge
                 ? 'Contenu chargé et découpé : ce texte alimente les compétences des certifications rattachées.'
