@@ -51,7 +51,7 @@ final class Checklist
         $suivant = (int) $ordre->fetchColumn();
         $req = $pdo->prepare("INSERT INTO ref_checklist (competence_id, niveau_code, type, libelle, ordre, origine)
                               VALUES (?, ?, ?, ?, ?, 'saisie')
-                              ON DUPLICATE KEY UPDATE ordre = ordre');
+                              ON DUPLICATE KEY UPDATE ordre = ordre");
         $req->execute([$competenceId, $niveau, $type, mb_substr($libelle, 0, 500), $suivant]);
         return $req->rowCount() > 0;
     }
