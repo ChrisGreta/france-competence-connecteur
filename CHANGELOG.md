@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.97 — 19/12/2026
+- Check-lists des compétences du programme : sous chaque compétence, un volet « Check-list » permet
+  d ajouter un critère de réussite, un savoir-faire ou un savoir, et de retirer une ligne. Le compteur
+  s affiche à côté du titre.
+- Les listes sont propres au niveau : la 5e, la 4e et la 3e ont les leurs, comme demandé.
+- Le script 019 crée la table ref_checklist ; aucun table RNCP n est modifiée et les fiches RNCP gardent
+  leur détail REAC.
+- « Retirer » supprime la ligne de la check-list uniquement, pas la compétence.
+
 ## 7.96 — 19/12/2026
 - Correctif de l erreur 1062 sur uq_rcomp : le script 015 butait sur une compétence déjà écrite, la clé unique
   portant sur la fiche, le bloc et le rang. Les deux insertions terminent désormais par
