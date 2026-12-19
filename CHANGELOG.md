@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.96 — 19/12/2026
+- Correctif de l erreur 1062 sur uq_rcomp : le script 015 butait sur une compétence déjà écrite, la clé unique
+  portant sur la fiche, le bloc et le rang. Les deux insertions terminent désormais par
+  ON DUPLICATE KEY UPDATE libelle = VALUES(libelle), donc un rejeu met à jour sans échouer.
+- Le bouton « Générer le programme » tolère de même une compétence déjà présente : il l ignore au lieu
+  d interrompre la génération.
+
 ## 7.95 — 19/12/2026
 - Fiche collège : le volet « Détail REAC » et les pastilles « aucun REAC rapproché » disparaissent des
   compétences du programme. Le bulletin officiel ne publie ni critères ni savoir-faire ni savoirs pour la
