@@ -445,10 +445,27 @@ final class Repository
         return $this->pdo->query($sql)->fetchAll();
     }
 
-    public function niveaux(): array
+    /** @return string[] niveaux proposes, restreints a la source demandee */
+    public function niveaux(string $source = ''): array
     {
-        $stmt = $this->pdo->query('SELECT DISTINCT niveau_code FROM rncp_certification WHERE niveau_code IS NOT NULL AND niveau_code <> "" ORDER BY niveau_code');
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $where = '1=1';
+        $params = [];
+        if ($source === 'rncp' || $source === 'education_nationale') {
+            if ($this->aColonneSource()) {
+                $where = 'source = ?';
+                $params[] = $source;
+            } elseif ($source === 'education_nationale') {
+                $where = "numero_fiche LIKE 'EN-%'";
+            } else {
+                $where = "numero_fiche NOT LIKE 'EN-%'";
+            }
+        }
+        $stmt = $this->pdo->prepare('SELECT DISTINCT niveau_code FROM rncp_certification '
+            . 'WHERE niveau_code IS NOT NULL AND niveau_code <> "" AND ' . $where . ' ORDER BY niveau_code');
+        $stmt->execute($params);
+        $niveaux = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $stmt->closeCursor();
+        return $niveaux;
     }
 
     /** La colonne source arrive avec le script 010 : on la detecte une fois par requete. */
