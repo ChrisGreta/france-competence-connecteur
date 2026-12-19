@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.81 — 19/12/2026
+- Fiche d une certification du programme collège : la pastille REAC est remplacée par « Programme ».
+  Elle ouvre la référence officielle du cycle 4 — titre, bulletin officiel, état du contenu (non chargé,
+  texte extrait, parsé) et lien vers le PDF — au lieu de la recherche REAC et du dépôt AFPA.
+- La phrase d état ne réclame plus de REAC sur ces fiches. Les fiches RNCP ne changent pas.
+
 ## 7.80 — 19/12/2026
 - Onglet Documents : le programme de technologie réapparaît. Le script 014 recrée la fiche EN-TECH-C4 si
   elle manque, rattache les trois certifications 5e/4e/3e, et complète toute matière absente
