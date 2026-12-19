@@ -491,9 +491,14 @@ if ($page === 'dashboard') {
         echo '<option value="' . $valeurSource . '"' . $selected . '>' . $libelleSource . '</option>';
     }
     echo '</select><select name="niveau" onchange="this.form.submit()"><option value="">Tous niveaux</option>';
-    foreach ($repository->niveaux() as $niveau) {
+    $niveauxSource = $repository->niveaux($filters['source']);
+    if ($filters['niveau'] !== '' && !in_array($filters['niveau'], $niveauxSource, true)) {
+        $filters['niveau'] = '';
+    }
+    foreach ($niveauxSource as $niveau) {
         $selected = $filters['niveau'] === (string) $niveau ? ' selected' : '';
-        echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($niveau) . '</option>';
+        $libelleNiveau = preg_match('/^(\d)E$/', (string) $niveau) === 1 ? substr((string) $niveau, 0, 1) . 'e' : (string) $niveau;
+        echo '<option value="' . View::e($niveau) . '"' . $selected . '>Niveau ' . View::e($libelleNiveau) . '</option>';
     }
     echo '</select><select name="vue" onchange="this.form.submit()">';
     $libellesVue = [
