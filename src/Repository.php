@@ -10,8 +10,9 @@ final class Repository
         $where = ['1=1'];
         $params = [];
         if (($filters['q'] ?? '') !== '') {
-            $where[] = 'intitule_norm LIKE ?';
+            $where[] = '(intitule_norm LIKE ? OR numero_fiche LIKE ?)';
             $params[] = '%' . $this->normalize((string) $filters['q']) . '%';
+            $params[] = '%' . strtoupper((string) $filters['q']) . '%';
         }
         if (($filters['code'] ?? '') !== '') {
             $where[] = 'numero_fiche LIKE ?';
@@ -20,6 +21,17 @@ final class Repository
         if (($filters['niveau'] ?? '') !== '') {
             $where[] = 'niveau_code = ?';
             $params[] = (string) $filters['niveau'];
+        }
+        $source = (string) ($filters['source'] ?? '');
+        if ($source === 'rncp' || $source === 'education_nationale') {
+            if ($this->aColonneSource()) {
+                $where[] = 'c.source = ?';
+                $params[] = $source;
+            } elseif ($source === 'education_nationale') {
+                $where[] = "c.numero_fiche LIKE 'EN-%'";
+            } else {
+                $where[] = "c.numero_fiche NOT LIKE 'EN-%'";
+            }
         }
         if (($filters['etat'] ?? '') !== '') {
             $where[] = 'actif = ?';
@@ -46,7 +58,8 @@ final class Repository
         } elseif (($filters['reac'] ?? '') === 'non') {
             $where[] = 'NOT EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut IN ("parse","partiel"))';
         }
-        $sql = 'SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, c.type_enregistrement, c.date_fin_enregistrement, c.disparue, '
+        $exprSource = $this->aColonneSource() ? 'c.source' : "(CASE WHEN c.numero_fiche LIKE 'EN-%' THEN 'education_nationale' ELSE 'rncp' END)";
+        $sql = 'SELECT c.numero_fiche, c.intitule, c.niveau_code, c.actif, c.type_enregistrement, c.date_fin_enregistrement, c.disparue, ' . $exprSource . ' AS source, '
             . '(SELECT COUNT(*) FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche) AS nb_blocs, '
             . '(SELECT COUNT(*) FROM rncp_competence k WHERE k.numero_fiche = c.numero_fiche) AS nb_competences, '
             . '(SELECT GROUP_CONCAT(DISTINCT ct.nom SEPARATOR " / ") FROM rncp_certification_certificateur cc '
@@ -64,12 +77,24 @@ final class Repository
         $where = ['1=1'];
         $params = [];
         if (($filters['q'] ?? '') !== '') {
-            $where[] = 'intitule_norm LIKE ?';
+            $where[] = '(intitule_norm LIKE ? OR numero_fiche LIKE ?)';
             $params[] = '%' . $this->normalize((string) $filters['q']) . '%';
+            $params[] = '%' . strtoupper((string) $filters['q']) . '%';
         }
         if (($filters['niveau'] ?? '') !== '') {
             $where[] = 'niveau_code = ?';
             $params[] = (string) $filters['niveau'];
+        }
+        $source = (string) ($filters['source'] ?? '');
+        if ($source === 'rncp' || $source === 'education_nationale') {
+            if ($this->aColonneSource()) {
+                $where[] = 'c.source = ?';
+                $params[] = $source;
+            } elseif ($source === 'education_nationale') {
+                $where[] = "c.numero_fiche LIKE 'EN-%'";
+            } else {
+                $where[] = "c.numero_fiche NOT LIKE 'EN-%'";
+            }
         }
         if (($filters['etat'] ?? '') !== '') {
             $where[] = 'actif = ?';
@@ -424,6 +449,23 @@ final class Repository
     {
         $stmt = $this->pdo->query('SELECT DISTINCT niveau_code FROM rncp_certification WHERE niveau_code IS NOT NULL AND niveau_code <> "" ORDER BY niveau_code');
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** La colonne source arrive avec le script 010 : on la detecte une fois par requete. */
+    private ?bool $colonneSource = null;
+
+    private function aColonneSource(): bool
+    {
+        if ($this->colonneSource === null) {
+            try {
+                $stmt = $this->pdo->query("SHOW COLUMNS FROM rncp_certification LIKE 'source'");
+                $this->colonneSource = $stmt->fetch() !== false;
+                $stmt->closeCursor();
+            } catch (Throwable $e) {
+                $this->colonneSource = false;
+            }
+        }
+        return $this->colonneSource;
     }
 
     private function normalize(string $value): string
