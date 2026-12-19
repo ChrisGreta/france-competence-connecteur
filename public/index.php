@@ -1588,6 +1588,8 @@ if ($page === 'dashboard') {
         echo '</pre>';
         echo '<p class="muted">Lecture depuis la fin du fichier, par blocs de 64 Ko : le journal n est jamais chargé en entier.</p>';
     }
+} elseif ($page === 'documents') {
+    require __DIR__ . '/documents.php';
 } elseif ($page === 'favoris') {
     $favoris = $repository->favoris($operatorId);
     echo '<h1>Favoris</h1>';
