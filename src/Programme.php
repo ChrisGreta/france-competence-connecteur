@@ -62,9 +62,14 @@ final class Programme
             $chercheBloc->execute([$fiche, $code]);
             $id = $chercheBloc->fetchColumn();
             if ($id === false || $id === null) {
-                $creerBloc->execute([$fiche, $code, $libelle, $ordre]);
-                $id = (int) $pdo->lastInsertId();
-                $themes++;
+                try {
+                    $creerBloc->execute([$fiche, $code, $libelle, $ordre]);
+                    $id = (int) $pdo->lastInsertId();
+                    $themes++;
+                } catch (Throwable $e) {
+                    $chercheBloc->execute([$fiche, $code]);
+                    $id = (int) $chercheBloc->fetchColumn();
+                }
             }
             $blocs[$code] = (int) $id;
             $ordre += 10;
@@ -82,8 +87,12 @@ final class Programme
             if ($chercheComp->fetchColumn() !== false) {
                 continue;
             }
-            $creerComp->execute([$fiche, $blocId, $rang[$theme], $libelle]);
-            $competences++;
+            try {
+                $creerComp->execute([$fiche, $blocId, $rang[$theme], $libelle]);
+                $competences++;
+            } catch (Throwable $e) {
+                // déjà présente sous une autre forme : on garde l existant
+            }
         }
 
         // Le programme est désormais découpé : le document quitte l état « extrait ».
