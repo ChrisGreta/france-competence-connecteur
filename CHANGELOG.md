@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.89 — 19/12/2026
+- install.php a désormais deux modes : ouvert directement, il demande la clé de config.php ; ouvert par un
+  administrateur déjà connecté au backoffice, il propose le bouton « Installer les objets manquants » sans clé,
+  protégé par la session et le jeton anti-CSRF.
+- Une clé juste ouvre la session du backoffice, la suite se fait donc sans la ressaisir.
+- La page d installation affiche l administrateur connecté et, en cas d erreur de schéma, le message au lieu
+  d une page blanche.
+
 ## 7.88 — 19/12/2026
 - Page Mise à jour : un bouton « Ouvrir install.php » en haut, qui mène directement à l installateur des
   scripts de schéma.
