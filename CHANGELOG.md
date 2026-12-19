@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.90 — 19/12/2026
+- Correctif de l erreur 1062 sur uq_doc_sha : l empreinte du PDF n est plus unique sur doc_document, deux
+  fiches peuvent donc pointer vers le même fichier. Le script 016 retire la contrainte, remet un simple index
+  et reprend les REAC encore absents, sans bloquer sur une empreinte déjà vue.
+- L installation ne signale plus d échec quand la base est déjà remplie : les scripts restent rejouables.
+
 ## 7.89 — 19/12/2026
 - install.php a désormais deux modes : ouvert directement, il demande la clé de config.php ; ouvert par un
   administrateur déjà connecté au backoffice, il propose le bouton « Installer les objets manquants » sans clé,
