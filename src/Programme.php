@@ -58,6 +58,8 @@ final class Programme
             ['La performance des OST', 10, 'Les critères de performance d’un OST (grandeurs mesurables : vitesse, autonomie énergétique, etc.)'],
             ['La performance des OST', 20, 'Information et données : mener une recherche et une veille d’informations'],
             ['Mathématiques', 910, 'Grandeurs et mesures : calculer avec des grandeurs mesurables ; exprimer les résultats dans les unités adaptées.'],
+            ['Sciences de la vie et de la Terre', 950, 'la planète Terre, l’environnement et l’activité humaine : identifier les principales incidences de l’activité humaine, les bénéfices et les risques, à la surface de la Terre'],
+            ['Sciences de la vie et de la Terre', 960, 'la planète Terre, l’environnement et l’activité humaine : envisager ou justifier des comportements responsables face à l’environnement et à la préservation des ressources limitées de la planète'],
         ],
         'T2' => [
             ['Fonctions, solutions, constituants de la chaine d’énergie', 10, 'Les différentes formes d’énergie : électrique, cinétique, potentielle, thermique, lumineuse'],
@@ -93,6 +95,7 @@ final class Programme
             ['La programmation d’une nouvelle fonctionnalité', 30, 'Création de contenus : programmer'],
             ['Mathématiques', 910, 'organisation et gestion des données, fonctions : interpréter, représenter et traiter des données.'],
             ['Mathématiques', 920, 'algorithmique et programmation : écrire, mettre au point, exécuter un programme.'],
+            ['Sciences de la vie et de la Terre', 950, 'La planète Terre, l’environnement et l’activité humaine : identifier les principaux effets de l’activité humaine, bénéfices et risques, à la surface de la Terre'],
         ],
         'T3' => [
             ['La gestion de projet technique', 10, 'Le diagramme de planification des tâches : notion de tâches, durée et contraintes entre tâches'],
