@@ -797,6 +797,13 @@ if ($page === 'dashboard') {
                     . '<span class="muted">' . View::e((string) $programmeFiche['reference']) . '</span></p>';
                 echo '<p class="muted">Statut : ' . View::e($programmeEtats[(string) $programmeFiche['statut']] ?? (string) $programmeFiche['statut'])
                     . ($programmeFiche['fichier'] !== null && (string) $programmeFiche['fichier'] !== '' ? ' · fichier ' . View::e((string) $programmeFiche['fichier']) : '') . '</p>';
+                echo '<p class="muted">En base pour ce niveau : ' . count($fiche['blocs']) . ' thème(s) et ' . count($fiche['competences']) . ' compétence(s) ; le programme officiel en compte 3 et 9.</p>';
+                echo '<form method="post" action="' . $actionFiche . '" style="margin:.4rem 0 .6rem">' . View::csrfField($csrf)
+                    . '<input type="hidden" name="action" value="generer_programme">'
+                    . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
+                    . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
+                    . '<button class="proc-bouton" style="white-space:nowrap">Générer le programme</button>'
+                    . ' <span class="muted">découpe le texte déjà chargé pour ce niveau</span></form>';
                 if ((string) ($programmeFiche['url_officielle'] ?? '') !== '') {
                     echo '<p><a class="ghost" href="' . View::e((string) $programmeFiche['url_officielle']) . '" target="_blank" rel="noopener" style="display:inline-block;padding:.3rem .7rem;border:1px solid #ccc;border-radius:4px;text-decoration:none">Ouvrir le PDF du programme</a></p>';
                 }
@@ -1056,12 +1063,6 @@ if ($page === 'dashboard') {
         if ($estProgramme) {
             echo '<h2>Thèmes et compétences du programme</h2>';
             echo '<div class="legende"><span class="l-rncp">compétences issues du programme officiel</span></div>';
-            echo '<form method="post" style="margin:.5rem 0 .8rem">'
-                . '<input type="hidden" name="action" value="generer_programme">'
-                . '<input type="hidden" name="numero" value="' . View::e((string) ($fiche['numero_fiche'] ?? '')) . '">'
-                . View::csrfField($csrf)
-                . '<button class="proc-bouton" style="white-space:nowrap">Générer le programme</button>'
-                . ' <span class="muted">découpe le texte déjà chargé pour ce niveau uniquement</span></form>';
         } else {
             echo '<h2>Activités types et compétences professionnelles</h2>';
             echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
