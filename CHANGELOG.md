@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.94 — 19/12/2026
+- Phase volume : pour une certification dont la source est « education_nationale » (programme de collège), le
+  volume est prérempli avec les horaires officiels au lieu des 600 h. Technologie en 5e, 4e et 3e :
+  1,5 h par semaine sur 36 semaines, soit 54 h par an. La valeur reste modifiable.
+- Le mode de calcul RNCP est inchangé : les horaires ne s appliquent jamais aux fiches RNCP.
+- Le script 018 crée la table de référence ref_horaire (matière, niveau, heures hebdomadaires, semaines,
+  heures annuelles) et la remplit avec les volumes du cycle 4 issus de l arrêté du 10 mars 2026.
+
 ## 7.93 — 19/12/2026
 - Fiche collège : un bouton « Générer le programme » sous le titre « Thèmes et compétences du programme ».
   Il découpe le texte déjà chargé et ne remplit qu une seule fiche, celle du niveau ouvert (5e, 4e ou 3e),
