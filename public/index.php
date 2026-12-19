@@ -1093,25 +1093,18 @@ $rangCompetence = 0;
                 $reqConnLigne = Db::pdo($config['db'])->prepare('SELECT groupe, libelle FROM ref_connaissance WHERE bloc_id = ? ORDER BY ordre, id');
                 $reqConnLigne->execute([(int) $bloc['id']]);
                 $connLigne = $reqConnLigne->fetchAll(PDO::FETCH_ASSOC);
-                if ($connLigne !== []) {
-                    echo '<tr><td colspan="4" style="background:#eef7ea;padding:.5rem .6rem">'
-                        . '<details><summary class="muted">Connaissances officielles du thème (' . count($connLigne) . ')</summary>';
-                    $groupeVu = null;
-                    foreach ($connLigne as $ligneConn) {
-                        $g = (string) $ligneConn['groupe'];
-                        if ($g !== $groupeVu) {
-                            if ($groupeVu !== null) {
-                                echo '</ul>';
-                            }
-                            echo '<p class="muted" style="margin:.4rem 0 .1rem"><strong>' . View::e($g) . '</strong></p><ul class="items">';
-                            $groupeVu = $g;
-                        }
-                        echo '<li class="src"><span class="tag ok">BO</span>' . View::e((string) $ligneConn['libelle']) . '</li>';
-                    }
-                    echo '</ul></details></td></tr>';
-                }
             }
             $premiere = true;
+            if ($estProgramme && $connLigne !== []) {
+                $rangConn = 0;
+                foreach ($connLigne as $ligneConn) {
+                    $rangConn++;
+                    echo '<tr><td class="c-at"></td><td class="c-at-lib"></td>'
+                        . '<td class="c-cp"><strong>C' . $rangConn . '</strong></td>'
+                        . '<td class="c-cp-lib"><span class="tag ok">BO</span> ' . View::e((string) $ligneConn['libelle'])
+                        . ' <span class="muted">— ' . View::e((string) $ligneConn['groupe']) . '</span></td></tr>';
+                }
+            }
             if ($competencesBloc === []) {
                 echo '<tr><td class="c-at" rowspan="1"><strong>' . $rangBloc . '</strong></td>'
                     . '<td class="c-at-lib"><strong>' . View::e($codeBloc) . '</strong> ' . View::e((string) $bloc['libelle'])
