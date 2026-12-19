@@ -142,6 +142,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     } else {
         $action = (string) $_POST['action'];
         $target = (string) ($_POST['numero'] ?? '');
+        if ($action === 'generer_programme' && $target !== '') {
+            try {
+                $genere = Programme::generer(Db::pdo($config['db']), $target);
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Programme généré pour ' . $genere['fiche']
+                    . ' : ' . $genere['themes'] . ' thème(s) et ' . $genere['competences'] . ' compétence(s) ajoutés.'];
+            } catch (Throwable $e) {
+                $_SESSION['flash'] = ['type' => 'err', 'text' => 'Génération impossible : ' . $e->getMessage()];
+            }
+            header('Location: index.php?p=fiche&n=' . urlencode($target));
+            exit;
+        }
         if ($action === 'favori' && $target !== '') {
             $etat = $repository->toggleFavori($operatorId, $target);
             if ((string) ($_POST['retour_page'] ?? '') === 'fiche') {
@@ -1011,6 +1022,12 @@ if ($page === 'dashboard') {
         if ($estProgramme) {
             echo '<h2>Thèmes et compétences du programme</h2>';
             echo '<div class="legende"><span class="l-rncp">compétences issues du programme officiel</span></div>';
+            echo '<form method="post" style="margin:.5rem 0 .8rem">'
+                . '<input type="hidden" name="action" value="generer_programme">'
+                . '<input type="hidden" name="numero" value="' . View::e((string) ($fiche['numero_fiche'] ?? '')) . '">'
+                . View::csrfField($csrf)
+                . '<button class="proc-bouton" style="white-space:nowrap">Générer le programme</button>'
+                . ' <span class="muted">découpe le texte déjà chargé pour ce niveau uniquement</span></form>';
         } else {
             echo '<h2>Activités types et compétences professionnelles</h2>';
             echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
