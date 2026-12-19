@@ -1069,12 +1069,8 @@ if ($page === 'dashboard') {
             echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
         }
         if ($estProgramme) {
-            echo '<table class="at-cp"><thead><tr>'
-                . '<th class="c-at">Thème</th><th class="c-at-lib">Intitulé du thème</th>'
-                . '<th class="c-cp">Code</th><th class="c-cp-lib">Compétences du programme</th>'
-                . '</tr></thead><tbody>';
             if ($fiche['blocs'] === []) {
-                echo '<tr><td colspan="4" class="muted">Aucun thème découpé pour l instant : le texte du programme est chargé, il reste à le découper.</td></tr>';
+                echo '<p class="muted">Aucun thème découpé pour l instant : le texte du programme est chargé, il reste à le découper.</p>';
             }
         } else {
             echo '<table class="at-cp"><thead><tr>'
@@ -1083,12 +1079,12 @@ if ($page === 'dashboard') {
                 . '</tr></thead><tbody>';
         }
         if ($estProgramme) {
-            // Programme officiel : liste simple, sans cellules fusionnées ni bascules.
-            echo '</tbody></table>';
+            // Programme officiel : une liste par thème, avec la check-list de chaque compétence.
             $competencesDuTheme = [];
             foreach ($fiche['competences'] as $competenceListe) {
                 $competencesDuTheme[(int) $competenceListe['bloc_id']][] = $competenceListe;
             }
+            $pdoListe = Db::pdo($config['db']);
             foreach ($fiche['blocs'] as $blocListe) {
                 echo '<h3 style="margin:1.1rem 0 .35rem">' . View::e((string) $blocListe['code']) . ' — '
                     . View::e((string) $blocListe['libelle']) . '</h3>';
@@ -1099,12 +1095,47 @@ if ($page === 'dashboard') {
                 }
                 echo '<ol style="margin:0 0 .4rem 1.2rem;padding:0">';
                 foreach ($listeCompetences as $competenceListe) {
-                    echo '<li style="margin:.3rem 0">' . View::e((string) $competenceListe['libelle']) . '</li>';
+                    echo '<li style="margin:.55rem 0">' . View::e((string) $competenceListe['libelle']);
+                    $listes = Checklist::lister($pdoListe, (int) $competenceListe['id'], (string) $numero);
+                    $totalListes = Checklist::total($listes);
+                    echo ' <details class="detail-cp"><summary class="muted">Check-list (' . $totalListes . ')</summary>';
+                    foreach (Checklist::TYPES as $cleType => $libelleType) {
+                        $items = $listes[$cleType] ?? [];
+                        if ($items === []) {
+                            continue;
+                        }
+                        echo '<details style="margin:.3rem 0"><summary class="muted">' . View::e($libelleType)
+                            . ' (' . count($items) . ')</summary><ul class="items">';
+                        foreach ($items as $item) {
+                            $estOfficiel = ($item['origine'] ?? 'saisie') === 'bo';
+                            echo '<li class="src1"><span class="tag ' . ($estOfficiel ? 'ok' : 'src1') . '">'
+                                . ($estOfficiel ? 'BO' : 'Saisie') . '</span>' . View::e((string) $item['libelle'])
+                                . ' <form method="post" style="display:inline">' . View::csrfField($csrf)
+                                . '<input type="hidden" name="action" value="checklist_del">'
+                                . '<input type="hidden" name="numero" value="' . View::e((string) $numero) . '">'
+                                . '<input type="hidden" name="ligne" value="' . (int) $item['id'] . '">'
+                                . '<button class="small ghost">Retirer</button></form></li>';
+                        }
+                        echo '</ul></details>';
+                    }
+                    echo '<form method="post" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.4rem 0 0">'
+                        . View::csrfField($csrf)
+                        . '<input type="hidden" name="action" value="checklist_add">'
+                        . '<input type="hidden" name="numero" value="' . View::e((string) $numero) . '">'
+                        . '<input type="hidden" name="competence" value="' . (int) $competenceListe['id'] . '">'
+                        . '<select name="type" style="max-width:11rem">';
+                    foreach (Checklist::TYPES as $cleType => $libelleType) {
+                        echo '<option value="' . View::e($cleType) . '">' . View::e($libelleType) . '</option>';
+                    }
+                    echo '</select>'
+                        . '<input name="libelle" placeholder="Nouvel élément" maxlength="500" required style="flex:1;min-width:10rem">'
+                        . '<button class="small">Ajouter</button></form>';
+                    echo '</details></li>';
                 }
                 echo '</ol>';
             }
         } else {
-        $rangCompetence = 0;
+$rangCompetence = 0;
         $rangBloc = 0;
         foreach ($fiche['blocs'] as $bloc) {
             $rangBloc++;
