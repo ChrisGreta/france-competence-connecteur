@@ -12,11 +12,13 @@ $docSource = (string) ($_GET['src'] ?? '');
 
 try {
     $docPdo = Db::pdo($config['db']);
-    $docLignes = $docPdo->query(
+    $stmtDocs = $docPdo->query(
         'SELECT source, groupe, ordre_groupe, code, titre, reference, date_publication, '
         . 'url_officielle, fichier, file_sha256, statut, niveau_application, document_id, numero_fiche '
         . 'FROM doc_v_catalogue'
-    )->fetchAll(PDO::FETCH_ASSOC);
+    );
+    $docLignes = $stmtDocs->fetchAll(PDO::FETCH_ASSOC);
+    $stmtDocs->closeCursor();
 } catch (Throwable $docException) {
     $docErreur = $docException->getMessage();
 }
@@ -33,6 +35,22 @@ $docStatuts = [
     'erreur' => ['erreur', 'ko'],
 ];
 
+echo '<style>'
+    . '.doc-onglets{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 1.4rem}'
+    . '.doc-onglets a{padding:.4rem .75rem;border-radius:6px;text-decoration:none;background:#eef3f8;color:#14304a;font-size:14px}'
+    . '.doc-onglets a.on{background:#14304a;color:#fff;font-weight:600}'
+    . '.doc-titre-source{margin:1.6rem 0 .8rem}'
+    . '.doc-compte{display:block;font-weight:400;font-size:13px;color:#5b6b7c;margin-top:.15rem}'
+    . '.doc-groupe{background:#fff;border:1px solid #dfe6ee;border-radius:8px;margin:0 0 1rem;overflow:hidden}'
+    . '.doc-groupe h3{margin:0;padding:.7rem .9rem;background:#f4f7fb;border-bottom:1px solid #e6ecf3;font-size:15px}'
+    . '.doc-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem .9rem;padding:.85rem .9rem;border-top:1px solid #eef2f6}'
+    . '.doc-item:first-of-type{border-top:0}'
+    . '.doc-nom{font-weight:600;font-size:14px;line-height:1.35;margin:0}'
+    . '.doc-meta{color:#5b6b7c;font-size:12.5px;line-height:1.45;margin:.2rem 0 0}'
+    . '.doc-actions{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem;white-space:nowrap}'
+    . '@media(max-width:640px){.doc-item{grid-template-columns:1fr}.doc-actions{flex-direction:row;align-items:center;justify-content:space-between;width:100%;white-space:normal}.doc-titre-source{font-size:18px}}'
+    . '</style>';
+
 echo '<h1>Documents</h1>';
 echo '<p class="muted">Les PDF officiels disponibles dans le buffer, rangés par source puis par matière. '
     . 'Un même texte peut couvrir plusieurs matières : il apparaît alors sous chacune d elles, sans être dupliqué.</p>';
@@ -45,18 +63,16 @@ if ($docErreur !== '') {
 }
 
 /* Sélecteur de source */
-echo '<div class="doc-sources" style="display:flex;gap:.4rem;flex-wrap:wrap;margin:1rem 0 1.4rem">';
+echo '<div class="doc-onglets">';
 $docChoix = ['' => 'Tout'] + $docLibelles;
 foreach ($docChoix as $docCle => $docTexte) {
     $docActif = $docSource === $docCle;
     $docLien = '?p=documents' . ($docCle !== '' ? '&amp;src=' . urlencode($docCle) : '');
-    echo '<a href="' . $docLien . '" style="padding:.4rem .75rem;border-radius:6px;text-decoration:none;'
-        . ($docActif ? 'background:#14304a;color:#fff;font-weight:600' : 'background:#eef3f8;color:#14304a')
-        . '">' . View::e($docTexte) . '</a>';
+    echo '<a href="' . $docLien . '"' . ($docActif ? ' class="on"' : '') . '>' . View::e($docTexte) . '</a>';
 }
 echo '</div>';
 
-/* Regroupement source -> groupe (matière ou fiche) */
+/* Regroupement source -> matière ou fiche */
 $docArbre = [];
 foreach ($docLignes as $docLigne) {
     $docSrc = (string) $docLigne['source'];
@@ -85,39 +101,39 @@ foreach ($docLibelles as $docCle => $docTexte) {
     foreach ($docGroupes as $docBloc) {
         $docTotal += count($docBloc['lignes']);
     }
-    echo '<h2 style="margin-top:1.6rem">' . View::e($docTexte)
-        . ' <span class="muted" style="font-weight:400;font-size:14px">(' . (int) $docTotal . ' document(s), '
-        . count($docGroupes) . ' matière(s))</span></h2>';
+    echo '<h2 class="doc-titre-source">' . View::e($docTexte)
+        . '<span class="doc-compte">' . (int) $docTotal . ' document(s) · ' . count($docGroupes) . ' matière(s)</span></h2>';
 
     foreach ($docGroupes as $docMatiere => $docBloc) {
-        echo '<div class="card" style="margin-bottom:1rem">';
-        echo '<h3 style="margin:.2rem 0 .7rem">' . View::e($docMatiere) . '</h3>';
-        echo '<table style="box-shadow:none"><thead><tr><th>Document</th><th>Texte officiel</th>'
-            . '<th>Niveau</th><th>État</th><th>PDF</th></tr></thead><tbody>';
+        echo '<section class="doc-groupe">';
+        echo '<h3>' . View::e($docMatiere) . '</h3>';
         foreach ($docBloc['lignes'] as $docDoc) {
             $docEtat = $docStatuts[(string) $docDoc['statut']] ?? [(string) $docDoc['statut'], 'warn'];
             $docDate = (string) ($docDoc['date_publication'] ?? '');
-            echo '<tr>';
-            echo '<td><strong>' . View::e((string) $docDoc['titre']) . '</strong>'
-                . '<br><span class="muted">' . View::e((string) $docDoc['code'])
-                . ($docDoc['file_sha256'] !== null && $docDoc['file_sha256'] !== ''
-                    ? ' — empreinte ' . View::e(substr((string) $docDoc['file_sha256'], 0, 12))
-                    : '')
-                . '</span></td>';
-            echo '<td>' . View::e((string) ($docDoc['reference'] ?? ''))
-                . ($docDate !== '' ? '<br><span class="muted">' . View::e($docDate) . '</span>' : '') . '</td>';
-            echo '<td>' . View::e((string) ($docDoc['niveau_application'] ?? '')) . '</td>';
-            echo '<td><span class="tag ' . View::e($docEtat[1]) . '">' . View::e($docEtat[0]) . '</span></td>';
-            if (!empty($docDoc['url_officielle'])) {
-                echo '<td><a href="' . View::e((string) $docDoc['url_officielle'])
-                    . '" target="_blank" rel="noopener">Télécharger</a>'
-                    . (!empty($docDoc['fichier']) ? '<br><span class="muted">déposé</span>' : '') . '</td>';
-            } else {
-                echo '<td class="muted">' . (!empty($docDoc['fichier'])
-                    ? 'déposé : ' . View::e((string) $docDoc['fichier']) : 'aucun fichier') . '</td>';
+            $docMeta = [];
+            if ((string) ($docDoc['reference'] ?? '') !== '') {
+                $docMeta[] = (string) $docDoc['reference'];
             }
-            echo '</tr>';
+            if ($docDate !== '') {
+                $docMeta[] = 'Publié le ' . $docDate;
+            }
+            if ((string) ($docDoc['niveau_application'] ?? '') !== '') {
+                $docMeta[] = (string) $docDoc['niveau_application'];
+            }
+            $docMeta[] = (string) $docDoc['code'];
+            echo '<article class="doc-item">';
+            echo '<div><p class="doc-nom">' . View::e((string) $docDoc['titre']) . '</p>'
+                . '<p class="doc-meta">' . View::e(implode(' · ', $docMeta)) . '</p></div>';
+            echo '<div class="doc-actions"><span class="tag ' . View::e($docEtat[1]) . '">' . View::e($docEtat[0]) . '</span>';
+            if (!empty($docDoc['url_officielle'])) {
+                echo '<a href="' . View::e((string) $docDoc['url_officielle']) . '" target="_blank" rel="noopener">Télécharger le PDF</a>';
+            } elseif (!empty($docDoc['fichier'])) {
+                echo '<span class="muted">déposé : ' . View::e((string) $docDoc['fichier']) . '</span>';
+            } else {
+                echo '<span class="muted">aucun fichier</span>';
+            }
+            echo '</div></article>';
         }
-        echo '</tbody></table></div>';
+        echo '</section>';
     }
 }
