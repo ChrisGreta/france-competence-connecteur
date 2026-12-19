@@ -197,7 +197,10 @@ final class Programme
         // Connaissances officielles, rattachées au thème dont elles relèvent.
         $conn = 0;
         try {
-            $pdo->prepare("DELETE FROM ref_connaissance WHERE bloc_id = ? AND origine = 'bo'")->execute([(int) $blocId]);
+            $supprConn = $pdo->prepare("DELETE FROM ref_connaissance WHERE bloc_id = ? AND origine = 'bo'");
+            foreach ($blocs as $idBloc) {
+                $supprConn->execute([(int) $idBloc]);
+            }
             $existeConn = $pdo->prepare('SELECT id FROM ref_connaissance WHERE bloc_id = ? AND CONVERT(libelle USING utf8mb4) = ? LIMIT 1');
             $creerConn = $pdo->prepare("INSERT INTO ref_connaissance (bloc_id, groupe, libelle, ordre, origine) VALUES (?, ?, ?, ?, 'bo')");
             foreach (self::CONNAISSANCES as $codeTheme => $items) {
