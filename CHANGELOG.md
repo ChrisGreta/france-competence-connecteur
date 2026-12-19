@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 7.93 — 19/12/2026
+- Fiche collège : un bouton « Générer le programme » sous le titre « Thèmes et compétences du programme ».
+  Il découpe le texte déjà chargé et ne remplit qu une seule fiche, celle du niveau ouvert (5e, 4e ou 3e),
+  puisque le bulletin officiel est commun aux trois années.
+- La génération est rejouable : un thème ou une compétence déjà présent n est pas inséré deux fois. Le
+  message de retour indique le nombre de thèmes et de compétences ajoutés.
+
 ## 7.92 — 19/12/2026
 - Correctif de l erreur 1267 « Illegal mix of collations » : les tables RNCP d origine sont en latin1 tandis
   que le script 015 comparait leurs codes à des valeurs utf8mb4. Les trois comparaisons passent désormais par
