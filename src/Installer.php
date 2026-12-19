@@ -66,7 +66,7 @@ final class Installer
         foreach ($this->schemaFiles() as $fichier) {
             foreach ($this->statements($fichier) as $sql) {
                 try {
-                    $pdo->exec($sql);
+                    $this->executer($pdo, $sql);
                 } catch (PDOException $e) {
                     // objet deja present (table, colonne, index, contrainte) : script rejouable
                     $code = (int) ($e->errorInfo[1] ?? 0);
@@ -79,6 +79,24 @@ final class Installer
             $appliques[] = basename($fichier);
         }
         return ['missing_before' => $avant, 'applied' => $appliques, 'missing_after' => $this->missing()];
+    }
+
+    /**
+     * Une instruction qui renvoie des lignes (SELECT de controle en fin de script)
+     * laisse sinon un curseur ouvert : la requete suivante echoue en 2014
+     * (Cannot execute queries while other unbuffered queries are active).
+     */
+    private function executer(PDO $pdo, string $sql): void
+    {
+        if (preg_match('/^\s*(SELECT|SHOW|DESCRIBE|EXPLAIN|WITH|VALUES|TABLE|CALL)\b/i', $sql) === 1) {
+            $stmt = $pdo->query($sql);
+            if ($stmt !== false) {
+                $stmt->fetchAll();
+                $stmt->closeCursor();
+            }
+            return;
+        }
+        $pdo->exec($sql);
     }
 
     /** @return string[] */
