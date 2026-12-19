@@ -1103,33 +1103,38 @@ if ($page === 'dashboard') {
                 }
                 echo '<td class="c-cp"><strong>' . $rangCompetence . '</strong></td>';
                 echo '<td class="c-cp-lib">' . View::e($competence['libelle']);
-                echo ' <details class="detail-cp"><summary class="muted">Détail REAC</summary>';
-                if ($lien === null) {
-                    echo '<p><span class="tag ko">aucun REAC rapproché</span></p>';
-                } elseif ($valide) {
-                    echo '<p><span class="tag ok">REAC n°' . (int) $lien['reac_numero'] . ' validé</span></p>';
+                if (!$estProgramme) {
+                    echo ' <details class="detail-cp"><summary class="muted">Détail REAC</summary>';
+                    if ($lien === null) {
+                        echo '<p><span class="tag ko">aucun REAC rapproché</span></p>';
+                    } elseif ($valide) {
+                        echo '<p><span class="tag ok">REAC n°' . (int) $lien['reac_numero'] . ' validé</span></p>';
+                    } else {
+                        echo '<p><span class="tag warn">proposition REAC n°' . (int) $lien['reac_numero'] . ' (' . View::e((string) $lien['methode']) . ' ' . View::e((string) $lien['score']) . ')</span> ';
+                        echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                            . '<input type="hidden" name="action" value="valider_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+                            . '<button class="small">Valider</button></form> ';
+                        echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
+                            . '<input type="hidden" name="action" value="refuser_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
+                            . '<button class="small danger">Refuser</button></form></p>';
+                    }
+                    foreach ([['Description de la compétence', [$competence['description'] ?? '']], ['Contexte professionnel', [$competence['contexte'] ?? '']], ['Critères de performance', $competence['criteres']], ['Savoir-faire', $competence['savoir_faire']], ['Savoirs', $competence['savoirs']]] as $groupe) {
+                        $contenuGroupe = array_values(array_filter(array_map('trim', $groupe[1]), static fn (string $v): bool => $v !== ''));
+                        if ($contenuGroupe === []) {
+                            continue;
+                        }
+                        echo '<details style="margin:.3rem 0"><summary class="muted">' . View::e($groupe[0]) . ' (' . count($contenuGroupe) . ')</summary>';
+                        echo '<ul class="items">';
+                        foreach ($contenuGroupe as $item) {
+                            echo '<li class="src' . $classeSrc . '"><span class="tag src' . $classeSrc . '">REAC</span>' . View::e($item) . '</li>';
+                        }
+                        echo '</ul></details>';
+                    }
+                    echo '</details>';
                 } else {
-                    echo '<p><span class="tag warn">proposition REAC n°' . (int) $lien['reac_numero'] . ' (' . View::e((string) $lien['methode']) . ' ' . View::e((string) $lien['score']) . ')</span> ';
-                    echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
-                        . '<input type="hidden" name="action" value="valider_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
-                        . '<button class="small">Valider</button></form> ';
-                    echo '<form method="post" style="display:inline">' . View::csrfField($csrf)
-                        . '<input type="hidden" name="action" value="refuser_lien"><input type="hidden" name="id" value="' . (int) $lien['id'] . '">'
-                        . '<button class="small danger">Refuser</button></form></p>';
+                    echo ' <span class="muted">compétence du programme</span>';
                 }
-                foreach ([['Description de la compétence', [$competence['description'] ?? '']], ['Contexte professionnel', [$competence['contexte'] ?? '']], ['Critères de performance', $competence['criteres']], ['Savoir-faire', $competence['savoir_faire']], ['Savoirs', $competence['savoirs']]] as $groupe) {
-                    $contenuGroupe = array_values(array_filter(array_map('trim', $groupe[1]), static fn (string $v): bool => $v !== ''));
-                    if ($contenuGroupe === []) {
-                        continue;
-                    }
-                    echo '<details style="margin:.3rem 0"><summary class="muted">' . View::e($groupe[0]) . ' (' . count($contenuGroupe) . ')</summary>';
-                    echo '<ul class="items">';
-                    foreach ($contenuGroupe as $item) {
-                        echo '<li class="src' . $classeSrc . '"><span class="tag src' . $classeSrc . '">REAC</span>' . View::e($item) . '</li>';
-                    }
-                    echo '</ul></details>';
-                }
-                echo '</details></td></tr>';
+                echo '</td></tr>';
             }
         }
         echo '</tbody></table>';
