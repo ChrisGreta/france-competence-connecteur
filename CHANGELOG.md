@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 7.76 — 19/12/2026
+- Filtres contextuels sur la liste des certifications : la source « programme college » remplace
+  certificateur, REAC et etat par une liste de matieres ; la source RNCP garde ces trois filtres et
+  n affiche pas les matieres. Sur « toutes sources », les deux jeux restent disponibles.
+- Les matieres viennent de doc_matiere (script 012) : une fiche est retenue des qu un de ses documents
+  porte la matiere choisie. Tant que les tables doc_ n existent pas, la liste reste vide et le filtre
+  n est pas affiche.
+
 ## 7.75 — 19/12/2026
 - Le filtre de niveau depend desormais de la source : programme du college propose 3e, 4e et 5e,
   RNCP propose NIV3 a NIV8 et REPRISE, et « toutes sources » garde la liste complete. Un niveau
