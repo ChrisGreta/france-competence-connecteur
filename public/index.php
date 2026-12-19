@@ -879,9 +879,23 @@ if ($page === 'dashboard') {
 
         echo '</div>';
 
-        echo '<details class="card" style="margin-bottom:1rem"><summary><strong>Identité et certificateur</strong> <span class="muted">identifiant, dates, certificateur, classements, voies</span></summary>';
+        echo '<details class="card" style="margin-bottom:1rem"><summary><strong>'
+            . ($estProgramme ? 'Référence du programme' : 'Identité et certificateur') . '</strong> <span class="muted">'
+            . ($estProgramme ? 'programme, bulletin officiel, contenu' : 'identifiant, dates, certificateur, classements, voies')
+            . '</span></summary>';
         echo '<div class="fiche-tete"><div class="col-gauche"><h2>Identité</h2>';
         echo '<div class="card" style="margin-bottom:1rem"><table style="box-shadow:none">';
+        if ($estProgramme) {
+            $lignes = [
+                'Intitulé' => $fiche['intitule'],
+                'Code' => $fiche['numero_fiche'],
+                'Niveau' => $fiche['niveau_libelle'] ?? $fiche['niveau_code'],
+                'Programme' => $programmeFiche['titre'] ?? null,
+                'Référence' => $programmeFiche['reference'] ?? null,
+                'Publication' => $programmeFiche['date_publication'] ?? null,
+                'Source' => 'Ministère de l Éducation nationale',
+            ];
+        } else {
         $lignes = [
             'Identifiant interne' => $fiche['id_fiche'],
             'Intitulé abrégé' => $fiche['intitule_court'],
@@ -894,6 +908,7 @@ if ($page === 'dashboard') {
             'Première apparition' => $fiche['first_seen_at'],
             'Dernière apparition' => $fiche['last_seen_at'],
         ];
+        }
         foreach ($lignes as $label => $valeur) {
             if ($valeur === null || $valeur === '') {
                 continue;
@@ -903,6 +918,19 @@ if ($page === 'dashboard') {
         echo '</table></div>';
         echo '</div><div class="col-droite">';
 
+        if ($estProgramme) {
+            echo '<h2>Programme officiel</h2>';
+            if ($programmeFiche === null) {
+                echo '<p class="muted">Aucun programme rattaché : appliquer le script 014 par Mise à jour.</p>';
+            } else {
+                echo '<div style="margin-bottom:.35rem"><strong>Référence</strong> : ' . View::e((string) $programmeFiche['reference']) . '</div>'
+                    . '<div style="margin-bottom:.35rem"><strong>Publication</strong> : ' . View::e((string) $programmeFiche['date_publication']) . '</div>'
+                    . '<div style="margin-bottom:.35rem"><strong>Contenu</strong> : ' . View::e((string) ($programmeEtats[(string) $programmeFiche['statut']] ?? $programmeFiche['statut'])) . '</div>';
+                if ((string) ($programmeFiche['url_officielle'] ?? '') !== '') {
+                    echo '<div><a href="' . View::e((string) $programmeFiche['url_officielle']) . '" target="_blank" rel="noopener">Texte officiel au format PDF</a></div>';
+                }
+            }
+        } else {
         echo '<h2>Certificateur</h2>';
         if ($fiche['certificateurs'] === []) {
             echo '<p class="muted">Aucun certificateur rattaché : relancer l import.</p>';
@@ -964,6 +992,7 @@ if ($page === 'dashboard') {
                 . View::e((string) $fiche['lien_url_description']) . '</a></div>';
         }
 
+        }
         echo '</div></div>';
         echo '</details>';
         if (!empty($fiche['erreur_identite']) && isset($_GET['debug'])) {
