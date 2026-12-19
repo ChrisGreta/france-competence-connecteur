@@ -1,5 +1,27 @@
 # Journal des versions
 
+## 7.70 — 19/12/2026
+- Onglet Documents : les PDF officiels du buffer sont listes par source (RNCP, programme du cycle 4)
+  puis par matiere. Table de correspondance doc_matiere, etat « annonce » pour un document reference
+  mais pas encore telecharge, vue doc_v_catalogue qui alimente la page.
+- Catalogue du cycle 4 : l annexe 3 du BO du 30 juillet 2020 couvre neuf matieres avec un seul fichier,
+  completee par technologie (BO du 29 fevrier 2024), francais et mathematiques (BO du 5 mars 2026),
+  enseignement moral et civique (BO du 13 juin 2024) et langues vivantes (BO du 29 mai 2025).
+- Nouvelle page p=documents et son entree de menu. Script schema/012_documents.sql, rejoue par
+  l installateur.
+
+## 7.69 — 19/12/2026
+- Provenance des referentiels : colonne source (RNCP ou education nationale) et famille sur les
+  certifications, avec index pour le filtre de liste. Trois certifications creees pour le
+  programme de technologie du cycle 4 : EN-TECH-5E, EN-TECH-4E, EN-TECH-3E.
+- Gestion documentaire : table doc_document (bibliotheque independante) et table de liaison
+  doc_certification, qui rattache un meme document a plusieurs certifications avec son niveau.
+  Le PDF du BO du 29 fevrier 2024 est ainsi partage par les trois niveaux.
+- Niveau ajoute aux criteres, savoir-faire et savoirs, et code aux competences, pour distinguer
+  les listes de 5e, 4e et 3e sous des competences communes.
+- Scripts schema/010_source_et_documents.sql et schema/011_document_partage.sql. Rien n est
+  applique en base : l installateur les rejoue.
+
 ## 7.68 — 17/12/2026
 - Reparation : les fichiers des versions 7.65 a 7.67 avaient ete publies encodes en base64 et le site
   servait ce texte au lieu du code. Les cinq fichiers sont republies avec leur contenu reel.
