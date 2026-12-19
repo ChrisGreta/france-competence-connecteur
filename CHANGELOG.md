@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 7.78 — 19/12/2026
+- Liste des certifications : les filtres propres à une source n apparaissent qu une fois la source choisie.
+  Sur « toutes sources », seuls la recherche, la source, le niveau et le paginateur restent affiches, avec
+  une phrase d explication ; le RNCP ajoute etat, certificateur et REAC ; « programme college » ajoute la
+  matiere, en liste deroulante.
+- Fini l empilement de liens de matieres sous les selects.
+- Le choix du nombre de lignes (25, 50, 100, 500) quitte la barre de filtres et passe sous le tableau, juste
+  au-dessus de la pagination ; il conserve les filtres en cours et revient en page 1.
+
 ## 7.77 — 19/12/2026
 - Onglet Documents, source RNCP : la liste part des REAC réellement déposés (reac_document) et non
   plus de la recopie dans doc_document. Les référentiels déjà téléchargés apparaissent donc aussitôt,
