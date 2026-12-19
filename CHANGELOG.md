@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 7.92 — 19/12/2026
+- Correctif de l erreur 1267 « Illegal mix of collations » : les tables RNCP d origine sont en latin1 tandis
+  que le script 015 comparait leurs codes à des valeurs utf8mb4. Les trois comparaisons passent désormais par
+  CONVERT(... USING utf8mb4), donc la collation de la base n a plus d importance.
+
 ## 7.91 — 19/12/2026
 - Depuis install.php, les liens du menu (Administration, Imports, Mise à jour, Déconnexion…) renvoyaient vers
   install.php lui-même, puisque leur adresse est relative. Ils pointent désormais vers le backoffice : on ne
