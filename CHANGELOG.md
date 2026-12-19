@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 7.80 — 19/12/2026
+- Onglet Documents : le programme de technologie réapparaît. Le script 014 recrée la fiche EN-TECH-C4 si
+  elle manque, rattache les trois certifications 5e/4e/3e, et complète toute matière absente
+  (Technologie, sinon « Non classé »). La vue passe en LEFT JOIN : un document sans matière ne peut plus
+  disparaître de la liste.
+- Chaque document porte un état explicite : contenu non chargé, texte extrait non découpé, contenu parsé,
+  parsé en partie, parsing en échec, avec une phrase qui dit si le texte alimente les compétences.
+- Nouveau bouton « Charger le texte » par document : dépôt d un .txt, stocké dans tmp/docs/CODE.txt avec
+  son empreinte, statut passé à « texte extrait ». Le serveur n extrait pas les PDF, comme pour le REAC.
+
 ## 7.79 — 19/12/2026
 - Page Déploiement, bloc « Suivi des tâches » : bouton « Forcer la mise à jour (git pull) ». Il exécute
   git pull --ff-only origin main dans la racine du dépôt sans attendre le cron, puis affiche la sortie de
