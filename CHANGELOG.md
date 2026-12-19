@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 7.77 — 19/12/2026
+- Onglet Documents, source RNCP : la liste part des REAC réellement déposés (reac_document) et non
+  plus de la recopie dans doc_document. Les référentiels déjà téléchargés apparaissent donc aussitôt,
+  rangés par fiche, avec leur intitulé, leur empreinte et leur état de parsing.
+- Script schema/013_vue.sql : redéfinition de la vue doc_v_catalogue, rejouable.
+
 ## 7.76 — 19/12/2026
 - Filtres contextuels sur la liste des certifications : la source « programme college » remplace
   certificateur, REAC et etat par une liste de matieres ; la source RNCP garde ces trois filtres et
