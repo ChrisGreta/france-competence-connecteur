@@ -804,6 +804,7 @@ if ($page === 'dashboard') {
                     . '<input type="hidden" name="n" value="' . View::e($numero) . '">'
                     . '<button class="proc-bouton" style="white-space:nowrap">Générer le programme</button>'
                     . ' <span class="muted">découpe le texte déjà chargé pour ce niveau</span></form>';
+                echo '<p><a class="ghost" href="export.php?n=' . urlencode($numero) . '" target="_blank" rel="noopener" style="display:inline-block;margin-top:.2rem;padding:.3rem .7rem;border:1px solid #ccc;border-radius:4px;text-decoration:none">Exporter cette fiche en JSON</a></p>';
                 if ((string) ($programmeFiche['url_officielle'] ?? '') !== '') {
                     echo '<p><a class="ghost" href="' . View::e((string) $programmeFiche['url_officielle']) . '" target="_blank" rel="noopener" style="display:inline-block;padding:.3rem .7rem;border:1px solid #ccc;border-radius:4px;text-decoration:none">Ouvrir le PDF du programme</a></p>';
                 }
