@@ -701,7 +701,7 @@ if ($page === 'dashboard') {
             . '<input type="hidden" name="action" value="favori">'
             . '<input type="hidden" name="numero" value="' . View::e($numero) . '">'
             . '<input type="hidden" name="retour_page" value="fiche">'
-            . '<button class="proc-bouton" style="color:' . $c0 . '"><span class="proc-ico">'
+            . '<button class="proc-bouton" style="color:' . $c0 . ';background:#fff;border:1px solid #c7d3e0;border-radius:999px;padding:.32rem .7rem;font-size:13px"><span class="proc-ico">'
             . ($prepFiche['favori'] ? '&#9733;' : '&#9734;') . '</span> Favori</button></form>';
 
         $c1 = $couleurEtape('1');
@@ -734,7 +734,7 @@ if ($page === 'dashboard') {
             . '<input type="hidden" name="retour_page" value="fiche">'
             . '<input type="hidden" name="heures" value="' . (int) round($volumeFiche['simule'] ? $volumeFiche['heures'] : 600) . '">'
             . '<input type="hidden" name="mode" value="' . View::e((string) $volumeFiche['mode']) . '">'
-            . '<button class="proc-bouton" style="color:' . $c4 . '"'
+            . '<button class="proc-bouton" style="color:' . $c4 . ';background:#fff;border:1px solid #c7d3e0;border-radius:999px;padding:.32rem .7rem;font-size:13px"'
             . ($prepFiche['pret'] ? '' : ' disabled') . '><span class="proc-ico">&#9654;</span> Simulation</button></form>';
 
         echo '</div>';
@@ -977,8 +977,13 @@ if ($page === 'dashboard') {
         foreach ($fiche['competences'] as $competence) {
             $competencesParBloc[(int) $competence['bloc_id']][] = $competence;
         }
-        echo '<h2>Activités types et compétences professionnelles</h2>';
-        echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
+        if ($estProgramme) {
+            echo '<h2>Thèmes et compétences du programme</h2>';
+            echo '<div class="legende"><span class="l-rncp">compétences issues du programme officiel</span></div>';
+        } else {
+            echo '<h2>Activités types et compétences professionnelles</h2>';
+            echo '<div class="legende"><span class="l-reac">REAC validé</span><span class="l-propose">REAC proposé, à valider</span><span class="l-rncp">aucun REAC rapproché</span></div>';
+        }
         echo '<table class="at-cp"><thead><tr>'
             . '<th class="c-at">N°<br>Fiche<br>AT</th><th class="c-at-lib">Activités types</th>'
             . '<th class="c-cp">N°<br>Fiche<br>CP</th><th class="c-cp-lib">Compétences professionnelles</th>'
